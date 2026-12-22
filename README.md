@@ -22,7 +22,7 @@ In the overview, drag to turn the house, scroll to zoom, and click a room name t
 
 ## Details not on the floorplan
 
-The floorplan has no scale, so the model assumes interior doors about 32 inches wide. That makes the house about 37 by 44 feet. Colours, materials, ceiling height, the exterior and the family's belongings are not on the plan. The garage at the back of the driveway, the small yard and the close neighbour on the left come from Wildbow's comments on the plan. The kitchen counter by the back door is one cabinet door shorter than drawn, which he suggested to make the way in less tight. The basement stairs stop after a few steps because the plan does not show the basement.
+The floorplan has no scale, so the model assumes interior doors about 32 inches wide. The rooms are then built 10% larger, at Wildbow's suggestion, while the furniture stays its real size, so there is more space to walk around it. That makes the house about 41 by 49 feet. Colours, materials, ceiling height, the exterior and the family's belongings are not on the plan. The garage at the back of the driveway, the small yard and the close neighbour on the left come from Wildbow's comments on the plan. The kitchen counter by the back door is one cabinet door shorter than drawn, which he suggested to make the way in less tight. The basement stairs stop after a few steps because the plan does not show the basement.
 
 The Bay, the city skyline and the hills are placed from [a map of Brockton Bay by u/androgyny_domine](https://www.reddit.com/r/Parahumans/comments/1qqm0l7/version_2_canoncompliant_brockton_bay_map/), as seen from near Arcadia. The house faces west in the model, which is a guess.
 
@@ -39,7 +39,7 @@ This bundles `src/` into `index.html`.
 
 | File | Contents |
 | --- | --- |
-| `src/plan.js` | Walls, doors, windows and rooms, in pixel coordinates from the floorplan |
+| `src/plan.js` | Walls, doors, windows and rooms, in pixel coordinates from the floorplan, plus the house scale and where each furniture group sits |
 | `src/main.js` | The house, furniture, lighting, walking and controls |
 | `src/belongings.js` | The personal items in the bedrooms |
 | `src/wallart.js` | The paintings, awards and family photos, and where they hang |

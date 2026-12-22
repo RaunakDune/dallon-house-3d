@@ -1,6 +1,6 @@
 // What makes each bedroom someone's. All the artwork lives on one painted sheet, so it draws in one go.
 import * as T from 'three';
-import { PX, X, Z } from './plan.js';
+import { PX, X, Z, at } from './plan.js';
 import { PICTURES, paintPictures, hangPictures } from './wallart.js';
 const SW = 2048, SH = 1536, C = { ...PICTURES, poster: [0, 0, 448, 620], robe: [448, 0, 320, 560], dress: [768, 0, 320, 460], rug: [1088, 0, 448, 448], cross: [768, 460, 160, 160], para: [928, 460, 160, 220], anat: [1088, 460, 160, 220], paper: [1248, 460, 160, 220], folder: [1408, 460, 128, 220], badge: [768, 640, 110, 150], open: [896, 700, 240, 160], cloth: [448, 580, 200, 300], bio: [1150, 700, 160, 220] };
 const RED = '#c4212b', GOLD = '#dda62f';
@@ -62,31 +62,31 @@ export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
   const T0 = .74; // desk top
 
   /* Amy: the healer who never quite gets the evening off */
-  up(() => { const o = [X(62), 0, Z(258)], r = [0, 0, -1], out = [1, 0, 0]; B(62, 66, 215, 301, 1.98, 2.06, m.oak, .004); B(66, 74, 256, 260, 2, 2.03, m.dark, 0);
-    cloth('robe', o, r, out, [[2.06, .05], [2.03, .12], [1.95, .15], [1.86, .14], [1.8, .1], [1.75, .19], [1.68, .235], [1.45, .22], [1.1, .235], [.75, .26], [.5, .285]], .1, .018, 14); for (const s of [-1, 1]) cloth('cloth', [o[0] + .015, 0, o[2]], r, out, [[1.72, .045, s * .21], [1.5, .06, s * .255], [1.25, .072, s * .28], [1.02, .09, s * .295]], .06, .008, 4); });
+  at('amyDesk', () => up(() => { const o = [X(62), 0, Z(258)], r = [0, 0, -1], out = [1, 0, 0]; B(62, 66, 215, 301, 1.98, 2.06, m.oak, .004); B(66, 74, 256, 260, 2, 2.03, m.dark, 0);
+    cloth('robe', o, r, out, [[2.06, .05], [2.03, .12], [1.95, .15], [1.86, .14], [1.8, .1], [1.75, .19], [1.68, .235], [1.45, .22], [1.1, .235], [.75, .26], [.5, .285]], .1, .018, 14); for (const s of [-1, 1]) cloth('cloth', [o[0] + .015, 0, o[2]], r, out, [[1.72, .045, s * .21], [1.5, .06, s * .255], [1.25, .072, s * .28], [1.02, .09, s * .295]], .06, .008, 4); }));
   // spare robe thrown over the chair back, symbol facing the door
-  { const cx = X(330), z = Z(246) + .2, w = .2, P = (n, a, b, c, d) => { const p = [...a, ...b, ...c, ...d]; mesh(p, [...uv(n, 0, 1), ...uv(n, 1, 1), ...uv(n, 1, 0), ...uv(n, 0, 0)], [0, 1, 2, 0, 2, 3]); };
-    P('cross', [cx - w - .01, .5, z + .055], [cx + w + .02, .47, z + .06], [cx + w, .945, z + .03], [cx - w, .945, z + .03]); P('cloth', [cx - w, .945, z + .03], [cx + w, .945, z + .03], [cx + w, .945, z - .025], [cx - w, .945, z - .025]); P('cloth', [cx + w, .66, z - .05], [cx - w, .7, z - .05], [cx - w, .945, z - .025], [cx + w, .945, z - .025]); }
+  at('amyDesk', () => { const cx = X(330), z = Z(246) + .2, w = .2, P = (n, a, b, c, d) => { const p = [...a, ...b, ...c, ...d]; mesh(p, [...uv(n, 0, 1), ...uv(n, 1, 1), ...uv(n, 1, 0), ...uv(n, 0, 0)], [0, 1, 2, 0, 2, 3]); };
+    P('cross', [cx - w - .01, .5, z + .055], [cx + w + .02, .47, z + .06], [cx + w, .945, z + .03], [cx - w, .945, z + .03]); P('cloth', [cx - w, .945, z + .03], [cx + w, .945, z + .03], [cx + w, .945, z - .025], [cx - w, .945, z - .025]); P('cloth', [cx + w, .66, z - .05], [cx - w, .7, z - .05], [cx - w, .945, z - .025], [cx + w, .945, z - .025]); });
   // the desk, buried
-  { let y = book(null, 108, 100, T0, .21, .28, .04, .1, m.b1); y = book('bio', 110, 98, y, .19, .26, .035, -.16, m.b4); y = book('anat', 106, 101, y, .2, .27, .045, .22, m.b5); lay('open', 172, 160, T0 + .022, .36, .25, .12); box(X(172) - .175, X(172) + .175, T0, T0 + .02, Z(160) - .12, Z(160) + .12, m.linen, 0);
+  at('amyDesk', () => { let y = book(null, 108, 100, T0, .21, .28, .04, .1, m.b1); y = book('bio', 110, 98, y, .19, .26, .035, -.16, m.b4); y = book('anat', 106, 101, y, .2, .27, .045, .22, m.b5); lay('open', 172, 160, T0 + .022, .36, .25, .12); box(X(172) - .175, X(172) + .175, T0, T0 + .02, Z(160) - .12, Z(160) + .12, m.linen, 0);
     [[212, 88, .5], [186, 108, -.35], [100, 168, .25], [420, 100, -.2], [226, 176, 1.1]].forEach(([a, b, q], i) => lay('paper', a, b, T0 + .002 + i * .0012, .2, .28, q)); lay('badge', 405, 176, T0 + .006, .085, .115, -.3); cyl(X(148), T0, T0 + .095, Z(82), .036, m.b1, .04, 14); cyl(X(424), T0, T0 + .095, Z(74), .036, m.white, .04, 14); lay('paper', 440, 262, .02, .2, .28, .7); lay('paper', 482, 232, .021, .2, .28, -.4);
     // scarf slipping off the end of the desk
-    const p = [], q = [], id = [], path = [[386, .755], [404, .765], [424, .757], [442, .752], [449, .72], [450, .6], [449, .47], [451, .35]]; path.forEach(([a, y2], i) => { for (const s of [-1, 1]) { p.push(X(a), y2 + (s > 0 ? .006 : 0), Z(146) + s * .075 + Math.sin(i * 1.3) * .012); q.push(...uv('cloth', (s + 1) / 2, i / 7)); } if (i) { const k = i * 2; id.push(k - 2, k - 1, k, k, k - 1, k + 1); } }); mesh(p, q, id); }
+    const p = [], q = [], id = [], path = [[386, .755], [404, .765], [424, .757], [442, .752], [449, .72], [450, .6], [449, .47], [451, .35]]; path.forEach(([a, y2], i) => { for (const s of [-1, 1]) { p.push(X(a), y2 + (s > 0 ? .006 : 0), Z(146) + s * .075 + Math.sin(i * 1.3) * .012); q.push(...uv('cloth', (s + 1) / 2, i / 7)); } if (i) { const k = i * 2; id.push(k - 2, k - 1, k, k, k - 1, k + 1); } }); mesh(p, q, id); });
   // two more stacks by the shelf that no longer fit in it
-  { let y = book(null, 508, 372, 0, .22, .3, .05, .1, m.b2); y = book(null, 510, 374, y, .2, .28, .04, -.2, m.b5); book('anat', 507, 371, y, .2, .27, .04, .35, m.b1); }
+  at('amyShelf', () => { let y = book(null, 508, 372, 0, .22, .3, .05, .1, m.b2); y = book(null, 510, 374, y, .2, .28, .04, -.2, m.b5); book('anat', 507, 371, y, .2, .27, .04, .35, m.b1); });
 
   /* Victoria: Glory Girl, front and centre */
-  lay('rug', 1800.5, 537, .0192, 2.5, 2.5);
-  up(() => { pic('poster', [X(1992), 1.53, Z(62) + .008], [.33, 0, 0], [0, .457, 0]);
+  at('vicRug', () => lay('rug', 1800.5, 537, .0192, 2.5, 2.5));
+  at('vicShelf', () => up(() => { pic('poster', [X(1992), 1.53, Z(62) + .008], [.33, 0, 0], [0, .457, 0]);
     const o = [X(2126), 0, Z(178)], r = [0, 0, 1], out = [-1, 0, 0]; B(2121, 2126, 164, 192, 1.97, 2.03, m.oak, .003); cyl(X(2119), 1.88, 2.0, Z(178), .006, m.steel, .006, 6); B(2117, 2121, 142, 214, 1.865, 1.885, m.oak, .004);
     cloth('cloth', [o[0], 0, o[2]], r, out, [[1.84, .12, .1], [1.6, .17, .14], [1.2, .23, .17], [.98, .25, .18]], .03, .01, 6); // short cape, off one shoulder
-    cloth('dress', [o[0] - .03, 0, o[2]], r, out, [[1.87, .13], [1.8, .14], [1.68, .15], [1.55, .135], [1.47, .118], [1.4, .14], [1.25, .2], [1.08, .25], [.97, .275]], .075, .02, 14); });
+    cloth('dress', [o[0] - .03, 0, o[2]], r, out, [[1.87, .13], [1.8, .14], [1.68, .15], [1.55, .135], [1.47, .118], [1.4, .14], [1.25, .2], [1.08, .25], [.97, .275]], .075, .02, 14); }));
   // tiara on a cushion, whole
-  { B(1424, 1486, 388, 450, 1.0, 1.07, m.b2, .03); const cx = X(1455), cz = Z(419), n = 12, rad = .095, V = (a, y, k = 1) => [cx + Math.cos(a) * rad * k, y, cz + Math.sin(a) * rad * k], tri = []; const a0 = -.95, a1 = Math.PI + .95 - Math.PI, span = 1.9 + Math.PI * .28; const at = i => -span / 2 + span * i / n; for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), y = 1.072; tri.push(V(a, y), V(b, y), V(b, y + .022), V(a, y), V(b, y + .022), V(a, y + .022)); if (i > 0 && i < n - 1) { const c = (a + b) / 2, h = .035 + .075 * Math.pow(Math.cos(c / (span / 2) * 1.35), 2); tri.push(V(a, y + .02), V(b, y + .02), V(c, y + .02 + h, 1.12)); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(tri.flat(), 3)); g.computeVertexNormals(); gold.side = T.DoubleSide; up.put(g, gold); }
-  { let y = book(null, 1432, 118, T0, .23, .31, .05, .06, m.b2); y = book(null, 1433, 117, y, .21, .29, .035, -.08, m.b5); book('para', 1431, 118, y, .22, .3, .045, .12, m.dark); book('para', 1492, 164, T0, .2, .27, .03, -.5, m.b2); }
+  at('vicDrawers', () => { B(1424, 1486, 388, 450, 1.0, 1.07, m.b2, .03); const cx = X(1455), cz = Z(419), n = 12, rad = .095, V = (a, y, k = 1) => [cx + Math.cos(a) * rad * k, y, cz + Math.sin(a) * rad * k], tri = []; const a0 = -.95, a1 = Math.PI + .95 - Math.PI, span = 1.9 + Math.PI * .28; const at = i => -span / 2 + span * i / n; for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), y = 1.072; tri.push(V(a, y), V(b, y), V(b, y + .022), V(a, y), V(b, y + .022), V(a, y + .022)); if (i > 0 && i < n - 1) { const c = (a + b) / 2, h = .035 + .075 * Math.pow(Math.cos(c / (span / 2) * 1.35), 2); tri.push(V(a, y + .02), V(b, y + .02), V(c, y + .02 + h, 1.12)); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(tri.flat(), 3)); g.computeVertexNormals(); gold.side = T.DoubleSide; up.put(g, gold); });
+  at('vicDesk', () => { let y = book(null, 1432, 118, T0, .23, .31, .05, .06, m.b2); y = book(null, 1433, 117, y, .21, .29, .035, -.08, m.b5); book('para', 1431, 118, y, .22, .3, .045, .12, m.dark); book('para', 1492, 164, T0, .2, .27, .03, -.5, m.b2); });
 
   /* Carol brings her work home. Mark's side stays bare. */
-  { const y = .45, a = [434, 484, 1402, 1482]; B(...a, y, y + .1, leather, .012); B(433.2, 484.8, 1401.2, 1482.8, y + .05, y + .055, m.dark, 0); B(424, 428, 1428, 1456, y + .042, y + .062, m.dark, .004); for (const q of [1428, 1452]) B(427, 434, q, q + 4, y + .044, y + .06, m.dark, 0); for (const q of [1411, 1467]) B(431, 434.5, q, q + 7, y + .036, y + .07, gold, 0); lay('folder', 456, 1512, y + .004, .22, .3, .3);
-    let h = .75; for (let i = 0; i < 6; i++) { B(640 - (i % 3) * 3, 688 - (i % 2) * 4, 1677, 1717, h, h + .018, i % 2 ? m.b5 : m.arm, 0); h += .019; } lay('folder', 663, 1697, h + .001, .24, .2, .05); h = .75; for (let i = 0; i < 3; i++) { B(566, 612 - i * 3, 1679, 1716, h, h + .02, [m.b5, m.arm, m.b5][i], 0); h += .021; } lay('paper', 588, 1697, h + .001, .2, .19, 0); }
+  at('mcBed', () => { const y = .45, a = [434, 484, 1402, 1482]; B(...a, y, y + .1, leather, .012); B(433.2, 484.8, 1401.2, 1482.8, y + .05, y + .055, m.dark, 0); B(424, 428, 1428, 1456, y + .042, y + .062, m.dark, .004); for (const q of [1428, 1452]) B(427, 434, q, q + 4, y + .044, y + .06, m.dark, 0); for (const q of [1411, 1467]) B(431, 434.5, q, q + 7, y + .036, y + .07, gold, 0); lay('folder', 456, 1512, y + .004, .22, .3, .3); });
+  at('mcDresser', () => { let h = .75; for (let i = 0; i < 6; i++) { B(640 - (i % 3) * 3, 688 - (i % 2) * 4, 1677, 1717, h, h + .018, i % 2 ? m.b5 : m.arm, 0); h += .019; } lay('folder', 663, 1697, h + .001, .24, .2, .05); h = .75; for (let i = 0; i < 3; i++) { B(566, 612 - i * 3, 1679, 1716, h, h + .02, [m.b5, m.arm, m.b5][i], 0); h += .021; } lay('paper', 588, 1697, h + .001, .2, .19, 0); });
 }

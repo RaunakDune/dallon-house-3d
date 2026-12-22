@@ -1,5 +1,6 @@
 // Pictures for the walls: Carol's art, Victoria's awards and the family photos.
 // They are painted onto the sheet in belongings.js, so all of them draw together.
+import { wx, wz } from './plan.js';
 export const PICTURES = {
   sea: [0, 1024, 560, 322], portrait: [560, 1024, 340, 456], justice: [900, 1024, 300, 458], court: [1200, 1024, 380, 280], abstract: [1580, 1024, 420, 322],
   medals: [0, 1350, 420, 186], still: [1200, 1308, 328, 228], hills: [1532, 1350, 296, 186], jd: [1830, 1350, 216, 166], news: [1312, 684, 220, 330],
@@ -88,7 +89,10 @@ export function paintPictures(g) {
 }
 
 // where everything hangs. wall: the plan pixel of the wall face, and which way it looks.
-export function hangPictures(hang, lamp) {
+export function hangPictures(hangAt, lampAt) {
+  // written down in drawing positions, hung on the walls of the larger house
+  const spot = (dir, a, b) => dir === 'x' ? [wx(a), wz(b)] : [wz(a), wx(b)];
+  const hang = (n, dir, a, sign, b, ...o) => { const [p, q] = spot(dir, a, b); hangAt(n, dir, p, sign, q, ...o); }, lamp = (dir, a, sign, b, ...o) => { const [p, q] = spot(dir, a, b); lampAt(dir, p, sign, q, ...o); };
   // the long wall you see from the living room: Carol's gallery
   hang('court', 'x', 1358, -1, 2150, 1.62, .98, .72); hang('justice', 'x', 1358, -1, 1862, 1.58, .74, 1.13); hang('sea', 'x', 1358, -1, 1575, 1.62, 1.28, .735); hang('jd', 'x', 1358, -1, 1290, 1.8, .44, .338); hang('bar', 'x', 1358, -1, 1290, 1.4, .44, .344);
   lamp('x', 1358, -1, 2150, 2.05, .4); lamp('x', 1358, -1, 1862, 2.21, .32); lamp('x', 1358, -1, 1575, 2.06, .5);
