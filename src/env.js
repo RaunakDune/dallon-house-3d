@@ -129,7 +129,7 @@ export function buildEnv(scene, renderer) {
   run([LEFT, BACK], [RIGHT, BACK], 0); run([LEFT, BACK], [LEFT, FRONT], 1); run([RIGHT, BACK], [RIGHT, FRONT], 2); [LEFT, ...GATES, RIGHT].forEach((q, i, l) => i && i !== 2 && run([l[i - 1], FRONT], [q, FRONT], 3)); run([2.22, FRONT - .08], [2.03, FRONT - 1.55], 3, true); // the front gate stands open for (const x of GATES) post(x, FRONT, 1.3);
   // paving inside the fence is lit like the house, so it can catch shadows. Past the fence it is scenery again
   strip(own, 7.65, 10.85, F(.7), KERB, .012, mt.slab, '#b9b8b2');
-  const TREES = [[-6.3, 11.9, 5.4, 0], [.4, -11.1, 6.4, 0], [-6.6, -11.5, 6, 1]], paving = new Bag(), paved = new T.MeshStandardMaterial({ map: slab, color: '#a0a1a2', roughness: .9 }); strip(paving, 7.65, 10.85, -7, F(.7), .012, paved, '#fff'); strip(paving, 7.4, 7.65, -2.75, -1.6, .012, paved, '#fff');
+  const TREES = [[-6.3, 11.9, 5.4, 0], [5.4, -11.3, 5.6, 0], [-2.1, -11.6, 6, 1]], paving = new Bag(), paved = new T.MeshStandardMaterial({ map: slab, color: '#a0a1a2', roughness: .9 }); strip(paving, 7.65, 10.85, -7, F(.7), .012, paved, '#fff'); strip(paving, 7.4, 7.65, -2.75, -1.6, .012, paved, '#fff');
   const drive = new T.Mesh(mergeGeometries(paving.s.get(paved)), paved); drive.geometry.computeVertexNormals(); drive.receiveShadow = true;
   car(own, 9.35, 2.4, Math.PI, '#5d7f96', false); TREES.forEach(([x, z, h, k]) => tree(own, x, z, h, k, YARD, false, 1.5));
   for (const [x, r] of [[-5.5, .5], [-4.5, .58], [-3.4, .5], [-1.55, .52], [-.55, .48], [4.95, .5], [5.7, .46]]) shrub(own, x, 8.08, r); for (let i = 0; i < 9; i++) shrub(own, -5.7 + i * .64, 8.73 + rr(-.05, .05), .27, 1);
