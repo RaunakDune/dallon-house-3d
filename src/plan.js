@@ -29,12 +29,15 @@ const spots = {
 };
 const shift = (w, lo, hi, a, b, how) => how === 'l' || how === 't' ? w(lo) - lo : how === 'r' || how === 'b' ? w(hi) - hi : w(lo) + (how ?? (a - lo) / (hi - lo - b + a)) * (w(hi) - w(lo) - b + a) - a;
 export const at = (name, f) => { const [r, g, h, v] = spots[name]; return view(shift(wx, r[0], r[1], g[0], g[1], h), shift(wz, r[2], r[3], g[2], g[3], v), 1, f); };
-const w = (a, b) => ({ a, b, t: 'w' }), d = (a, b) => ({ a, b, t: 'd' });
+// big: a picture window, with a lower sill and a wide middle pane
+const w = (a, b, big) => ({ a, b, t: 'w', big }), d = (a, b) => ({ a, b, t: 'd' });
 // x0,x1,y0,y1, direction it runs, openings, outside faces
+// Three windows differ from the drawing. The living room had three small ones at the front and two at the side, now one picture
+// window over each couch. The main bedroom had none, and Wildbow agreed it should have one in its outside wall.
 const drawnWalls = [
   [13,2163,13,62,'x',[w(304,582),w(1002,1280),w(1588,1867)],['-z','-x','+x']],
-  [13,2163,2549,2581,'x',[w(131,410),w(516,794),w(901,1179),w(1390,1494),d(1507,1698),w(1719,1821)],['+z','-x','+x']],
-  [13,62,62,2549,'z',[w(1862,2140),w(2185,2464)],['-x']],
+  [13,2163,2549,2581,'x',[w(330,910,1),w(1390,1494),d(1507,1698),w(1719,1821)],['+z','-x','+x']],
+  [13,62,62,2549,'z',[w(1310,1662),w(1960,2385,1)],['-x']],
   [2126,2163,62,2549,'z',[w(291,569),d(842,997),w(1033,1311),w(1497,1699),w(1802,2004)],['+x']],
   [615,644,62,655,'z',[]], [644,1358,626,655,'x',[d(919,1074)]],
   [1358,1388,62,2549,'z',[d(664,813),d(972,1123),d(2281,2449)]],

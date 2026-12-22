@@ -6,7 +6,7 @@ import { buildEnv } from './env.js';
 import { furnishBedrooms } from './belongings.js';
 import { PX, CX, CY, SCALE, X, Z, wx, wz, ax, az, built, at, LOT, walls, diag, doors, rooms } from './plan.js';
 const $ = s => document.querySelector(s), VW = () => $('main').clientWidth, VH = () => $('main').clientHeight;
-const H = 2.5, HEAD = 2.08, SILL = 1.0, LOW = 1.0, YARD = -.2;
+const H = 2.5, HEAD = 2.08, LOW = 1.0, YARD = -.2;
 
 /* ---------- textures and materials ---------- */
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -111,13 +111,14 @@ function buildWall([x0, x1, y0, y1, dir, ops, out = []], low, solid) {
   for (const o of ops) {
     if (o.a > c) { seg(c, o.a, 0, h); lay(c, o.a); }
     if (o.t === 'w') {
+      const SILL = o.big ? .84 : 1;
       seg(o.a, o.b, 0, SILL, { ...f, '+y': low ? m.glassTop : m.trim }); lay(o.a, o.b);
       if (!low) {
         seg(o.a, o.b, HEAD, h, { ...f, '-y': m.trim });
         const mid = (along ? y0 + y1 : x0 + x1) / 2, t = 5, e = (along ? y1 - y0 : x1 - x0) / 2 + 4;
         const bar = (a, b, lo, hi, q = t, mt = m.trim) => along ? box(X(a), X(b), lo, hi, Z(mid - q), Z(mid + q), mt) : box(X(mid - q), X(mid + q), lo, hi, Z(a), Z(b), mt);
         bar(o.a, o.a + 9, SILL, HEAD); bar(o.b - 9, o.b, SILL, HEAD); bar(o.a, o.b, SILL, SILL + .05); bar(o.a, o.b, HEAD - .05, HEAD);
-        const n = o.b - o.a > 150 ? 2 : 1; for (let i = 1; i < n; i++) { const k = o.a + (o.b - o.a) * i / n; bar(k - 4, k + 4, SILL, HEAD); }
+        for (const i of o.big ? [.24, .76] : o.b - o.a > 150 ? [.5] : []) { const k = o.a + (o.b - o.a) * i; bar(k - 4, k + 4, SILL, HEAD); }
         bar(o.a, o.b, SILL, HEAD, .8, m.glass);
         bar(o.a - 6, o.b + 6, SILL - .03, SILL, e);
       }
@@ -365,6 +366,14 @@ built(() => [...lampSpots, { x: X(1000), z: Z(400), y: 2.3, room: 3 }, { x: X(17
 built(() => { const lamp = lights.at(-1), g = new T.Group(), plate = new T.Mesh(new RoundedBoxGeometry(.012, .125, .08, 2, .005), m.white), rocker = new T.Mesh(new T.BoxGeometry(.009, .066, .034), m.trim), reach = new T.Mesh(new T.BoxGeometry(.03, .24, .2), M('#fff', { colorWrite: false, depthWrite: false })); // the last one only makes it easier to hit
   rocker.position.x = -.006; g.add(plate, rocker, reach); g.position.set(X(1093) - .006, 1.2, Z(1440)); [plate, rocker].forEach(o => o.castShadow = o.receiveShadow = true);
   lamp.flip = v => rocker.rotation.z = v ? .09 : -.09; g.userData.it = { label: () => 'Turn stair light ' + (lamp.on ? 'off' : 'on'), act: () => lamp.act() }; g.userData.ceil = true; active.push(g); scene.add(g); });
+// curtains on the main bedroom window: drawn in the evening, open by day, or click them
+const curtains = built(() => { const g = new T.Group(), a = Z(1310), b = Z(1662), mid = (a + b) / 2, half = (b - a) / 2 + .16, cloth = M('#8d9aa6', { side: T.DoubleSide, roughness: .95 }), N = 44, y0 = .8, y1 = 2.2;
+  const halves = [-1, 1].map(s => { const f = new T.PlaneGeometry(1, y1 - y0, N, 1), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const u = q.getX(i) + .5; q.setXYZ(i, s > 0 ? u : u - 1, q.getY(i), Math.sin(u * N / 4 * Math.PI * 2 + .6) * .028); } f.computeVertexNormals(); const o = new T.Mesh(f, cloth); o.position.set(-s * half, (y0 + y1) / 2, 0); o.castShadow = o.receiveShadow = true; g.add(o); return o; });
+  const rod = new T.Mesh(new T.CylinderGeometry(.012, .012, half * 2 + .16, 8), m.dark); rod.rotation.z = Math.PI / 2; rod.position.y = y1 + .012; rod.castShadow = true; g.add(rod);
+  const reach = new T.Mesh(new T.PlaneGeometry(half * 2, y1 - y0), M('#fff', { colorWrite: false, depthWrite: false })); reach.position.set(0, (y0 + y1) / 2, -.03); g.add(reach); // lets you click anywhere on the window
+  g.position.set(X(62) + .075, 0, mid); g.rotation.y = Math.PI / 2;
+  const it = { g, t: 0, want: 0, move: e => halves.forEach(o => o.scale.x = half * (1.005 - .74 * e)), label: () => (it.want ? 'Close' : 'Open') + ' curtains', act() { it.want = 1 - it.want; } };
+  it.move(0); g.userData.it = it; g.userData.ceil = true; active.push(g); scene.add(g); doorObjs.push(it); return it; });
 // televisions
 function tv(x, y, z, w, h, ry) {
   const scr = new T.MeshStandardMaterial({ color: '#0c0d0f', roughness: .2, emissive: '#6fa3c4', emissiveIntensity: 0 }), g = new T.Group();
@@ -471,7 +480,7 @@ addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', ()
 /* ---------- controls ---------- */
 document.querySelectorAll('input[type=radio]').forEach(i => i.addEventListener('change', () => {
   if (i.name === 'mode') return i.value === 'walk' ? enter(rooms.at(-1)) : overview();
-  st[i.name] = i.value; if (i.name === 'time') lights.forEach(l => l.stays || l.set(i.value === 'evening')); /* there is no daylight on the stairs, so that light keeps its setting */ apply(); }));
+  st[i.name] = i.value; if (i.name === 'time') { curtains.want = i.value === 'day' ? 1 : 0; lights.forEach(l => l.stays || l.set(i.value === 'evening')); } /* there is no daylight on the stairs, so that light keeps its setting */ apply(); }));
 const go = $('#go'), tags = $('#tags'), labels = [];
 rooms.forEach((r, i) => { if (r.hide) return; go.add(new Option(r.n, i)); if (!r.at) return; const b = document.createElement('button'); b.textContent = r.n; b.addEventListener('click', () => enter(r)); tags.append(b); labels.push({ b, v: new T.Vector3(X(r.at[0]), 0, Z(r.at[1])) }); });
 go.addEventListener('change', () => { if (go.value !== '') { enter(rooms[go.value]); go.blur(); } });
@@ -501,7 +510,7 @@ function draw() {
 let last = 0, moveSeen = null, busy = 0, slow = 0, seen = 0, ratio = renderer.getPixelRatio();
 function tick(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t;
-  for (const o of doorObjs) if (o.t !== o.want) { o.t = o.want > o.t ? Math.min(1, o.t + dt * 2.6) : Math.max(0, o.t - dt * 2.6); const e = o.t * o.t * (3 - 2 * o.t); o.g.rotation.y = o.c + (o.o - o.c) * e; if (shadowDirty !== true) (shadowDirty ||= []).push(o.g.position); dirty = true; }
+  for (const o of doorObjs) if (o.t !== o.want) { o.t = o.want > o.t ? Math.min(1, o.t + dt * 2.6) : Math.max(0, o.t - dt * 2.6); const e = o.t * o.t * (3 - 2 * o.t); o.move ? o.move(e) : o.g.rotation.y = o.c + (o.o - o.c) * e; if (shadowDirty !== true) (shadowDirty ||= []).push(o.g.position); dirty = true; }
   if (st.mode === 'walk') { edgeTurn(dt); step(dt); } else orbit.update();
   if (locked()) { if (t - lastLook > 70) { lastLook = t; const it = aim(); if (it !== hover || (it && tipEl.textContent !== it.label())) tip(it); } }
   else if (lastMove && lastMove !== moveSeen && !down && lastMove.pointerType === 'mouse') { moveSeen = lastMove; tip(pick(lastMove).it || null, lastMove); } if (down?.drag && hover) tip(null);
