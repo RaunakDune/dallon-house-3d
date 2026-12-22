@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Fan-made 3D model of the Dallon house from Worm by Wildbow",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

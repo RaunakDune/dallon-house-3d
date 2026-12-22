@@ -24,7 +24,7 @@ In the overview, drag to turn the house, scroll to zoom, and click a room name t
 
 The floorplan has no scale, so the model assumes interior doors about 32 inches wide. That makes the house about 37 by 44 feet. Colours, materials, ceiling height, the exterior, the yard, the neighbours and the family's belongings are not on the plan. The basement stairs stop after a few steps because the plan does not show the basement.
 
-The Bay, the city skyline and the hills are placed from a map of Brockton Bay, as seen from near Arcadia. The house faces west in the model, which is a guess.
+The Bay, the city skyline and the hills are placed from [a map of Brockton Bay by u/androgyny_domine](https://www.reddit.com/r/Parahumans/comments/1qqm0l7/version_2_canoncompliant_brockton_bay_map/), as seen from near Arcadia. The house faces west in the model, which is a guess.
 
 ## Building
 
@@ -48,5 +48,10 @@ This bundles `src/` into `index.html`.
 ## Credits
 
 - Worm, its characters and the original floorplan are by Wildbow (John C. McCrae). This is an unofficial fan project.
+- The [Brockton Bay map](https://www.reddit.com/r/Parahumans/comments/1qqm0l7/version_2_canoncompliant_brockton_bay_map/) used to place the background is by u/androgyny_domine.
 - 3D model by RonInDune.
 - Built with [three.js](https://threejs.org/) (MIT license). Text is set in [Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License, see `src/fonts/OFL.txt`).
+
+## License
+
+The code is under the [MIT license](LICENSE). That does not cover Worm, its characters, the floorplan or the Brockton Bay map, which belong to their creators.
