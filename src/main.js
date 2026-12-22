@@ -2,6 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildDaylight, daylight } from './daylight.js';
 import { buildEnv } from './env.js';
 import { furnishBedrooms } from './belongings.js';
 import { PX, CX, CY, SCALE, X, Z, wx, wz, ax, az, built, at, LOT, walls, diag, doors, rooms } from './plan.js';
@@ -137,13 +138,15 @@ function buildDiag(low, solid) {
   if (solid) segs.push({ a: at(0), b: at(diag.d0), r: 14 }, { a: at(diag.d1), b: at(1), r: 14 });
 }
 cur = 'full'; walls.forEach(q => buildWall(q, 0, 1)); buildDiag(0, 1);
-const wallRects = rects.length; cur = 'low'; walls.forEach(q => buildWall(q, 1)); buildDiag(1);
+const wallRects = rects.length; const bend = t => [0, 1].map(i => (diag.a[i] + (diag.b[i] - diag.a[i]) * t - [CX, CY][i]) / PX);
+const day = buildDaylight(walls, rects, [[...bend(0), ...bend(diag.d0)], [...bend(diag.d1), ...bend(1)]]); cur = 'low'; walls.forEach(q => buildWall(q, 1)); buildDiag(1);
 
 /* ---------- floors, ground, roof ---------- */
 cur = 'house';
-const flat = (poly, y, mt, holes = []) => {
+const flat = (poly, y, mt, holes = [], down) => {
   const s = new T.Shape(poly.map(p => new T.Vector2(X(p[0]), -Z(p[1])))); holes.forEach(h => s.holes.push(new T.Path(h.map(p => new T.Vector2(X(p[0]), -Z(p[1]))))));
-  put(new T.ShapeGeometry(s), mt, new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, y, 0));
+  const g = new T.ShapeGeometry(s); if (down) { g.index.array.reverse(); g.attributes.normal.array.forEach((v, i, a) => a[i] = -v); }
+  put(g, mt, new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, y, 0));
 };
 const R = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]], stair = R(942, 1093, 1466, 1720);
 built(() => flat(R(13, 2163, 13, 2581), 0, m.wood, [stair]));
@@ -162,7 +165,7 @@ built(() => { const o = 75, x0 = X(13 - o), x1 = X(2163 + o), z0 = Z(13 - o), z1
   const a = [x0, y0, z0], b = [x1, y0, z0], c = [x1, y0, z1], d = [x0, y0, z1], e = [cx, y1, z0 + ins], f = [cx, y1, z1 - ins];
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([a, e, b, d, c, f, a, d, f, a, f, e, b, e, f, b, f, c].flat(), 3)); g.computeVertexNormals();
   put(g, m.roof); box(x0, x1, H + .02, y0, z0, z1, m.trim); });
-cur = 'ceiling'; built(() => flat(R(13, 2163, 13, 2581), H - .002, m.ceil)); m.ceil.side = T.DoubleSide;
+cur = 'ceiling'; built(() => flat(R(13, 2163, 13, 2581), H - .002, m.ceil, [], true)); // faces down, so lamps in other rooms can't light it through the walls
 
 /* ---------- garage, at the end of the driveway ---------- */
 const GAR = [7.5, 11.1, -12.6, -7.1]; // x0, x1, z0, z1 in metres
@@ -324,7 +327,7 @@ const groups = {};
 for (const [name, set] of Object.entries(sets)) {
   const g = groups[name] = new T.Group();
   for (const [mt, list] of set) { const mesh = new T.Mesh(mergeGeometries(list), mt); mesh.castShadow = ![m.glass, m.grass, m.pit].includes(mt); mesh.receiveShadow = mt !== m.glass; if (mt === m.glass) mesh.renderOrder = 2; g.add(mesh); }
-  scene.add(g); if (name === 'ceiling') g.children.forEach(o => o.receiveShadow = false);
+  scene.add(g);
 }
 { const c = document.createElement('canvas'), k = .45; c.width = 2170 * k; c.height = 2600 * k; const g = c.getContext('2d'), off = 5000, ks = k / SCALE, sx = v => (v - wx(0)) * ks, sy = v => (v - wz(0)) * ks; g.shadowColor = 'rgba(0,0,0,.62)'; g.shadowBlur = 20; g.shadowOffsetX = off;
   rects.forEach(([a, b, y0, y1]) => g.fillRect(sx(a) - off, sy(y0), (b - a) * ks, (y1 - y0) * ks));
@@ -400,9 +403,10 @@ function apply() {
   scene.background ??= new T.Color('#cddde7'); env.time(night);
   hemi.color.set(night ? (walk ? '#b5b4b8' : '#a9b4c6') : '#f4f8ff'); hemi.groundColor.set(night ? '#8d8579' : walk ? '#e6e1d9' : '#cdbfae'); hemi.intensity = night ? .8 : walk ? 2.75 : 1.7;
   sun.color.set(night ? '#b9c8e2' : '#fff1da'); sun.intensity = night ? .35 : walk ? 3 : 2.3; fill.intensity = night ? .08 : .55;
-  document.body.dataset.mode = st.mode; document.body.dataset.time = st.time; paintMap();
+  daylight(walk && !night);
+  document.body.dataset.mode = st.mode; paintMap();
   for (const [k, v] of Object.entries(st)) document.querySelectorAll(`[name=${k}]`).forEach(i => i.checked = i.value === v);
-  hint(); m.ceil.emissive.set(night ? '#4a3c2a' : '#000'); shadowDirty = dirty = true;
+  hint(); m.ceil.emissive.set(night ? '#564632' : '#000'); shadowDirty = dirty = true;
 }
 function hint() {
   const touch = !matchMedia('(any-pointer:fine)').matches;
@@ -488,8 +492,10 @@ go.addEventListener('change', () => { if (go.value !== '') { enter(rooms[go.valu
 /* ---------- small plan while walking ---------- */
 const plotted = rects.slice(wallRects, -1), map = $('#map'), mg = map.getContext('2d'), base = document.createElement('canvas'), ms = .075, md = 2;
 base.width = map.width = 2176 * ms * md; base.height = map.height = 2600 * ms * md;
+// dark text and map outdoors and in the overview by day, white text indoors and in the evening
+const darkText = () => { const [x, y] = drawn(); return st.time === 'day' && (st.mode === 'over' || x < 13 || x > 2163 || y < 13 || y > 2581); };
 function paintMap() {
-  const g = base.getContext('2d'), night = st.time === 'evening', ink = night ? '#fff' : '#14212b'; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, base.width, base.height); g.scale(ms * md / SCALE, ms * md / SCALE); g.translate(-wx(0), -wz(0));
+  const g = base.getContext('2d'), night = !darkText(), ink = night ? '#fff' : '#14212b'; document.body.dataset.text = night ? 'light' : 'dark'; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, base.width, base.height); g.scale(ms * md / SCALE, ms * md / SCALE); g.translate(-wx(0), -wz(0));
   g.fillStyle = night ? 'rgba(10,16,24,.34)' : 'rgba(255,255,255,.42)'; g.fillRect(wx(13), wz(13), 2150 * SCALE, 2568 * SCALE); g.fillStyle = night ? 'rgba(255,255,255,.2)' : 'rgba(20,33,43,.2)'; plotted.forEach(([a, b, c, d]) => g.fillRect(a, c, b - a, d - c)); g.fillStyle = ink;
   walls.forEach(([x0, x1, y0, y1, dir, ops]) => { let c = dir === 'x' ? x0 : y0; const e = dir === 'x' ? x1 : y1, dr = (a, b) => dir === 'x' ? g.fillRect(a, y0, b - a, y1 - y0) : g.fillRect(x0, a, x1 - x0, b - a); ops.filter(o => o.t === 'd').forEach(o => { dr(c, o.a); c = o.b; }); dr(c, e); });
   g.lineWidth = 28; g.strokeStyle = ink; segs.forEach(s => { g.beginPath(); g.moveTo(...s.a); g.lineTo(...s.b); g.stroke(); });
@@ -505,7 +511,7 @@ function draw() {
   env.frame(cam, st.mode === 'walk', orbit.target); renderer.render(scene, cam); const w = VW(), h = VH();
   if (st.mode === 'over') { const boxes = []; labels.map(l => { tmp.copy(l.v).setY(st.cut === 'low' ? .6 : st.cut === 'roof' ? -99 : 1.2); l.d = tmp.distanceTo(cam.position); tmp.project(cam); l.x = (tmp.x + 1) / 2 * w; l.y = (1 - tmp.y) / 2 * h; return l; }).forEach((l, i) => {
       const bw = l.w ??= l.b.offsetWidth, bh = 28, hitBox = boxes.some(q => Math.abs(q.x - l.x) < (q.w + bw) / 2 + 4 && Math.abs(q.y - l.y) < bh), ok = st.cut !== 'roof' && !hitBox && l.x > 0 && l.x < w && l.y > 74 && l.y < h - 16; l.b.style.visibility = ok ? 'visible' : 'hidden'; if (ok) { boxes.push({ x: l.x, y: l.y, w: bw }); l.b.style.transform = `translate(-50%,-50%) translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)`; } }); }
-  else { drawMap(); const r = rooms.find(r => inPoly(r.p, me.x, me.y)); $('#where').textContent = r ? r.n : 'Outside'; }
+  else { if (document.body.dataset.text !== (darkText() ? 'dark' : 'light')) paintMap(); drawMap(); const r = rooms.find(r => inPoly(r.p, me.x, me.y)); $('#where').textContent = r ? r.n : 'Outside'; }
 }
 let last = 0, moveSeen = null, busy = 0, slow = 0, seen = 0, ratio = renderer.getPixelRatio();
 function tick(t) {
@@ -518,4 +524,4 @@ function tick(t) {
   if (!window.__stop) requestAnimationFrame(tick);
 }
 lights.forEach(l => l.set(true)); scene.updateMatrixWorld(); resize(); enter(rooms.at(-1), true); requestAnimationFrame(tick);
-if (__TEST__) window.T_ = { nofog: () => { scene.fog.near = 1e6; scene.fog.far = 2e6; }, st, me, enter, overview, rooms, apply, draw, step, cam, orbit, lights, doorObjs, rects, segs, renderer, keys, tick, collide };
+if (__TEST__) window.T_ = { nofog: () => { scene.fog.near = 1e6; scene.fog.far = 2e6; }, st, me, enter, overview, rooms, apply, draw, step, cam, orbit, lights, doorObjs, day, rects, segs, renderer, keys, tick, collide };

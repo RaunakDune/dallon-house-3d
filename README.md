@@ -41,6 +41,7 @@ This bundles `src/` into `index.html`.
 | --- | --- |
 | `src/plan.js` | Walls, doors, windows and rooms, in pixel coordinates from the floorplan, plus the house scale and where each furniture group sits |
 | `src/main.js` | The house, furniture, lighting, walking and controls |
+| `src/daylight.js` | How much daylight reaches each room from the windows, used for the indoor light by day |
 | `src/belongings.js` | The personal items in the bedrooms |
 | `src/wallart.js` | The paintings, awards and family photos, and where they hang |
 | `src/env.js` | The yard, street, trees, Bay and sky |
