@@ -22,7 +22,7 @@ In the overview, drag to turn the house, scroll to zoom, and click a room name t
 
 ## Details not on the floorplan
 
-The floorplan has no scale, so the model assumes interior doors about 32 inches wide. That makes the house about 37 by 44 feet. Colours, materials, ceiling height, the exterior and the family's belongings are not on the plan. The garage at the back of the driveway, the small yard and the close neighbour on the left come from Wildbow's comments on the plan. The basement stairs stop after a few steps because the plan does not show the basement.
+The floorplan has no scale, so the model assumes interior doors about 32 inches wide. That makes the house about 37 by 44 feet. Colours, materials, ceiling height, the exterior and the family's belongings are not on the plan. The garage at the back of the driveway, the small yard and the close neighbour on the left come from Wildbow's comments on the plan. The kitchen counter by the back door is one cabinet door shorter than drawn, which he suggested to make the way in less tight. The basement stairs stop after a few steps because the plan does not show the basement.
 
 The Bay, the city skyline and the hills are placed from [a map of Brockton Bay by u/androgyny_domine](https://www.reddit.com/r/Parahumans/comments/1qqm0l7/version_2_canoncompliant_brockton_bay_map/), as seen from near Arcadia. The house faces west in the model, which is a guess.
 
