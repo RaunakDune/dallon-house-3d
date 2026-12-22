@@ -1,7 +1,8 @@
 // What makes each bedroom someone's. All the artwork lives on one painted sheet, so it draws in one go.
 import * as T from 'three';
 import { PX, X, Z } from './plan.js';
-const SW = 1536, SH = 1024, C = { poster: [0, 0, 448, 620], robe: [448, 0, 320, 560], dress: [768, 0, 320, 460], rug: [1088, 0, 448, 448], cross: [768, 460, 160, 160], para: [928, 460, 160, 220], anat: [1088, 460, 160, 220], paper: [1248, 460, 160, 220], folder: [1408, 460, 128, 220], badge: [768, 640, 110, 150], open: [896, 700, 240, 160], cloth: [448, 580, 200, 300], bio: [1150, 700, 160, 220] };
+import { PICTURES, paintPictures, hangPictures } from './wallart.js';
+const SW = 2048, SH = 1536, C = { ...PICTURES, poster: [0, 0, 448, 620], robe: [448, 0, 320, 560], dress: [768, 0, 320, 460], rug: [1088, 0, 448, 448], cross: [768, 460, 160, 160], para: [928, 460, 160, 220], anat: [1088, 460, 160, 220], paper: [1248, 460, 160, 220], folder: [1408, 460, 128, 220], badge: [768, 640, 110, 150], open: [896, 700, 240, 160], cloth: [448, 580, 200, 300], bio: [1150, 700, 160, 220] };
 const RED = '#c4212b', GOLD = '#dda62f';
 
 function sheet() {
@@ -34,6 +35,7 @@ function sheet() {
   cell('open', (w, h) => { g.fillStyle = '#f5f2e8'; g.fillRect(0, 0, w, h); text(14, 16, w / 2 - 30, 11, 12); text(w / 2 + 16, 86, w / 2 - 32, 5, 12); g.fillStyle = '#c98f86'; g.beginPath(); g.ellipse(w * .75, 46, 30, 24, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(w / 2 - 5, 0, 10, h); });
   cell('folder', (w, h) => { g.fillStyle = '#d9bd84'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7f5ee'; g.fillRect(18, 22, w - 36, 30); text(26, 30, w - 56, 2, 11); g.strokeStyle = 'rgba(110,80,30,.5)'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4); });
   cell('badge', (w, h) => { g.fillStyle = '#fbfbfa'; g.fillRect(0, 0, w, h); g.fillStyle = RED; g.fillRect(0, 0, w, 32); g.fillStyle = '#fff'; g.font = '600 17px Georgia,serif'; g.textAlign = 'center'; g.fillText('Volunteer', w / 2, 22); g.fillStyle = '#c9ced4'; g.fillRect(w / 2 - 24, 44, 48, 54); g.fillStyle = '#7a5640'; g.beginPath(); g.arc(w / 2, 66, 17, 0, 7); g.fill(); g.fillStyle = '#e6c3aa'; g.beginPath(); g.arc(w / 2, 69, 11, 0, 7); g.fill(); g.fillStyle = '#27313c'; g.font = '600 16px Georgia,serif'; g.fillText('Amy Dallon', w / 2, 126); });
+  paintPictures(g);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
@@ -48,6 +50,15 @@ export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
   // hanging cloth: [height, half width] rows, against a wall. o: point on the wall, r: along the wall, out: into the room
   const cloth = (n, o, r, out, rows, depth, ripple, cols = 10) => { const p = [], q = [], id = [], y0 = rows[0][0], y1 = rows.at(-1)[0]; let wide = 0; rows.forEach(e => wide = Math.max(wide, e[1])); rows.forEach(([y, w, sh = 0], j) => { const t = (y0 - y) / (y0 - y1); for (let i = 0; i <= cols; i++) { const a = i / cols * 2 - 1, d = .012 + depth * Math.sqrt(Math.max(0, 1 - a * a)) * (.55 + .45 * t) + ripple * t * Math.cos(a * 11 + j * .25) * (1 - a * a * .6), s = sh + a * w; p.push(o[0] + r[0] * s + out[0] * d, y, o[2] + r[2] * s + out[2] * d); q.push(...uv(n, .5 + a * w / wide / 2, t)); } if (j) for (let i = 0; i < cols; i++) { const k = (j - 1) * (cols + 1) + i; id.push(k, k + cols + 1, k + 1, k + 1, k + cols + 1, k + cols + 2); } }); mesh(p, q, id); };
   const book = (n, px, py, y, w, h, th, a, spine) => { const g = new T.BoxGeometry(w, th, h); g.rotateY(a); g.translate(X(px), y + th / 2, Z(py)); up.put(g, spine); if (n) lay(n, px, py, y + th + .0008, w, h, a); return y + th; };
+  // a framed picture: the front, plus four thin edges in the frame's own colour. dir 'x' means the wall runs along the other axis
+  const hang = (n, dir, at, sign, along, y, w, h, d = .03) => {
+    const N = dir === 'x' ? [sign, 0, 0] : [0, 0, sign], r = [N[2], 0, -N[0]], o = dir === 'x' ? [X(at), y, Z(along)] : [X(along), y, Z(at)], P = (a, b, c) => [o[0] + r[0] * a * w / 2 + N[0] * c, y + b * h / 2, o[2] + r[2] * a * w / 2 + N[2] * c], q = uv(n, .012, .5), pos = [], uvs = [], id = [];
+    const face = (l, t) => { const k = pos.length / 3; l.forEach((p, i) => { pos.push(...p); uvs.push(...(t ? t[i] : q)); }); id.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    face([P(-1, -1, d), P(1, -1, d), P(1, 1, d), P(-1, 1, d)], [uv(n, 0, 1), uv(n, 1, 1), uv(n, 1, 0), uv(n, 0, 0)]);
+    face([P(1, -1, d), P(1, -1, 0), P(1, 1, 0), P(1, 1, d)]); face([P(-1, -1, 0), P(-1, -1, d), P(-1, 1, d), P(-1, 1, 0)]); face([P(-1, 1, d), P(1, 1, d), P(1, 1, 0), P(-1, 1, 0)]); face([P(-1, -1, 0), P(1, -1, 0), P(1, -1, d), P(-1, -1, d)]); mesh(pos, uvs, id);
+  };
+  const lamp = (dir, at, sign, along, y, w) => { const q = w * PX / 2, a = Math.min(at + sign * 8, at + sign * 16), b = Math.max(at + sign * 8, at + sign * 16), s0 = Math.min(at, at + sign * 10), s1 = Math.max(at, at + sign * 10); dir === 'x' ? (B(a, b, along - q, along + q, y, y + .025, gold, 0), B(s0, s1, along - 2, along + 2, y + .008, y + .02, gold, 0)) : (B(along - q, along + q, a, b, y, y + .025, gold, 0), B(along - 2, along + 2, s0, s1, y + .008, y + .02, gold, 0)); };
+  up(() => hangPictures(hang, lamp));
   const T0 = .74; // desk top
 
   /* Amy: the healer who never quite gets the evening off */
