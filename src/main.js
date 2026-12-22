@@ -55,7 +55,7 @@ const m = {
   wood: TX(tex(1024, 1.6, planks(['#b98d62', '#b18559', '#c0966b', '#ab7f55'], 12, 'rgba(70,40,20,.55)')), { roughness: .6 }),
   amyFloor: TX(tex(256, .7, speck('#b4b3ab', .16, 9000))), vicFloor: TX(tex(256, .7, speck('#cbc6bd', .14, 9000))), mcFloor: TX(tex(256, .7, speck('#a3a9b0', .16, 9000))),
   bathFloor: TX(tex(512, 1.2, tiles('#dfe5e6', '#aab4b6', 4)), { roughness: .4 }), kitFloor: TX(tex(512, 1.6, tiles('#d3cec4', '#a39d92', 4)), { roughness: .45 }),
-  grass: TX(tex(512, 5, speck('#7f9a62', .13, 26000))), stone: M('#b9b8b3'), base: M('#8e9092'),
+  grass: TX(tex(512, 5, speck('#7f9a62', .13, 26000))), stone: M('#b6b6b5'), base: M('#8e9092'),
   roof: TX(tex(512, 2.2, shingle)), ceil: M('#f7f6f3'),
   oak: TX(tex(512, 1.4, planks(['#c49a6c', '#c1966a', '#c89f72'], 3, 'rgba(90,55,25,.18)')), { roughness: .6 }),
   walnut: TX(tex(512, 1.4, planks(['#74503a', '#704c37', '#7a553e'], 3, 'rgba(40,20,10,.25)')), { roughness: .55 }),
@@ -149,7 +149,7 @@ flat(R(13, 2163, 13, 2581), 0, m.wood, [stair]);
 flat(rooms[0].p, .004, m.amyFloor); flat(rooms[1].p, .004, m.vicFloor); flat(rooms[2].p, .004, m.mcFloor); flat(rooms[3].p, .004, m.bathFloor); flat(rooms[4].p, .004, m.kitFloor);
 [[13, 2163, 13, 20], [13, 2163, 2574, 2581], [13, 20, 13, 2581], [2156, 2163, 13, 2581]].forEach(q => box(X(q[0]), X(q[1]), -.3, -.002, Z(q[2]), Z(q[3]), m.base));
 flat(R(1088 - 14.2 * PX, 1088 + 14.2 * PX, 1297 - 15.2 * PX, 1297 + 17 * PX), YARD, m.grass, [R(20, 2156, 20, 2574)]);
-box(X(1440), X(1765), YARD, -.04, Z(2581), Z(2790), m.stone, .01); box(X(1500), X(1705), YARD, -.185, Z(2790), Z(4300), m.stone);
+box(X(1440), X(1765), YARD, -.04, Z(2581), Z(2790), m.stone, .01); box(X(1500), X(1705), YARD, -.185, Z(2790), Z(1297 + 17 * PX), m.stone);
 box(X(2163), X(2370), YARD, -.04, Z(810), Z(1030), m.stone, .01);
 // basement stairs
 for (let i = 0; i < 6; i++) { const q = -.19 * (i + 1), a = 1466 + i * 42.3; box(X(942), X(1093), -1.59, q - .035, Z(a), Z(a + 42.3), m.trim); box(X(942), X(1093), q - .035, q, Z(a - 5), Z(a + 42.3), m.oak); }
