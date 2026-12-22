@@ -1,6 +1,8 @@
 // Every coordinate is a pixel position measured from the floorplan drawing.
 // 190 px = 1 m, from taking the interior doors as about 32 inches wide.
 export const PX = 190, CX = 1088, CY = 1297;
+// the lot in metres from the middle of the house: left, right, back and front fences
+export const LOT = { l: -7.5, r: 10.9, b: -12.3, f: 13 };
 export const X = p => (p - CX) / PX, Z = p => (p - CY) / PX;
 const w = (a, b) => ({ a, b, t: 'w' }), d = (a, b) => ({ a, b, t: 'd' });
 // x0,x1,y0,y1, direction it runs, openings, outside faces
@@ -52,5 +54,5 @@ export const rooms = [
   { n:'Front closet', p:r(1941,2126,2174,2549), at:[2035,2370], s:[1992,2226], v:[2070,2470] },
   { n:'Hallway', p:r(430,1374,640,1078), hide:1 },
   { n:'Basement stairs', p:r(925,1107,1262,1734), at:[1017,1530], s:[1017,1385], v:[1017,1700] },
-  { n:'Front yard', p:[], s:[1600,4150], v:[1330,2500] },
+  { n:'Front yard', p:[], s:[1600,4050], v:[1330,2500] },
 ];

@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildEnv } from './env.js';
 import { furnishBedrooms } from './belongings.js';
-import { PX, X, Z, walls, diag, doors, rooms } from './plan.js';
+import { PX, X, Z, LOT, walls, diag, doors, rooms } from './plan.js';
 const $ = s => document.querySelector(s), VW = () => $('main').clientWidth, VH = () => $('main').clientHeight;
 const H = 2.5, HEAD = 2.08, SILL = 1.0, LOW = 1.0, YARD = -.2;
 
@@ -148,8 +148,9 @@ const R = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]], stair = R(942, 1093,
 flat(R(13, 2163, 13, 2581), 0, m.wood, [stair]);
 flat(rooms[0].p, .004, m.amyFloor); flat(rooms[1].p, .004, m.vicFloor); flat(rooms[2].p, .004, m.mcFloor); flat(rooms[3].p, .004, m.bathFloor); flat(rooms[4].p, .004, m.kitFloor);
 [[13, 2163, 13, 20], [13, 2163, 2574, 2581], [13, 20, 13, 2581], [2156, 2163, 13, 2581]].forEach(q => box(X(q[0]), X(q[1]), -.3, -.002, Z(q[2]), Z(q[3]), m.base));
-flat(R(1088 - 14.2 * PX, 1088 + 14.2 * PX, 1297 - 15.2 * PX, 1297 + 17 * PX), YARD, m.grass, [R(20, 2156, 20, 2574)]);
-box(X(1440), X(1765), YARD, -.04, Z(2581), Z(2790), m.stone, .01); box(X(1500), X(1705), YARD, -.185, Z(2790), Z(1297 + 17 * PX), m.stone);
+const px = v => v * PX + 1088, pz = v => v * PX + 1297, walkEnd = pz(LOT.f + .7); // metres back to plan pixels
+flat(R(px(LOT.l), px(LOT.r), pz(LOT.b), walkEnd), YARD, m.grass, [R(20, 2156, 20, 2574)]);
+box(X(1440), X(1765), YARD, -.04, Z(2581), Z(2790), m.stone, .01); box(X(1500), X(1705), YARD, -.185, Z(2790), Z(walkEnd), m.stone);
 box(X(2163), X(2370), YARD, -.04, Z(810), Z(1030), m.stone, .01);
 // basement stairs
 for (let i = 0; i < 6; i++) { const q = -.19 * (i + 1), a = 1466 + i * 42.3; box(X(942), X(1093), -1.59, q - .035, Z(a), Z(a + 42.3), m.trim); box(X(942), X(1093), q - .035, q, Z(a - 5), Z(a + 42.3), m.oak); }
@@ -162,10 +163,26 @@ cur = 'roof';
   put(g, m.roof); box(x0, x1, H + .02, y0, z0, z1, m.trim); }
 cur = 'ceiling'; flat(R(13, 2163, 13, 2581), H - .002, m.ceil); m.ceil.side = T.DoubleSide;
 
+/* ---------- garage, at the end of the driveway ---------- */
+const GAR = [6.8, 10.4, -11.9, -6.4]; // x0, x1, z0, z1 in metres
+{ cur = 'house'; const [x0, x1, z0, z1] = GAR, cx = (x0 + x1) / 2, h = 2.35, rise = 1.05, half = (x1 - x0) / 2, o = .28, y1 = YARD + h, slope = Math.atan(rise / half), run = Math.hypot(half + o, (half + o) * rise / half);
+  sides(x0, x1, YARD, y1, z0, z1, { all: m.siding, '+y': 'none', '-y': 'none' }); box(x0 - .02, x1 + .02, YARD, YARD + .12, z0 - .02, z1 - .001, m.base);
+  for (const [z, s] of [[z1, 1], [z0, -1]]) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([cx - s * half, y1, z, cx + s * half, y1, z, cx, y1 + rise, z], 3)); g.computeVertexNormals(); put(g, m.siding); }
+  for (const s of [-1, 1]) { put(new T.BoxGeometry(run, .1, z1 - z0 + .5), m.roof, new T.Matrix4().makeRotationZ(-s * slope).setPosition(cx + s * (half + o) / 2, y1 + rise / 2 - o * rise / half / 2 + .05, (z0 + z1) / 2)); 
+    for (const z of [z0 - .26, z1 + .26]) put(new T.BoxGeometry(run, .16, .03), m.trim, new T.Matrix4().makeRotationZ(-s * slope).setPosition(cx + s * (half + o) / 2, y1 + rise / 2 - o * rise / half / 2 + .02, z)); }
+  put(new T.BoxGeometry(.13, .13, z1 - z0 + .5), m.roof, new T.Matrix4().makeRotationZ(Math.PI / 4).setPosition(cx, y1 + rise + .055, (z0 + z1) / 2)); // ridge
+  for (const z of [z0 - .26, z1 + .26]) put(new T.BoxGeometry(.12, .12, .034), m.trim, new T.Matrix4().makeRotationZ(Math.PI / 4).setPosition(cx, y1 + rise + .03, z));
+  for (const x of [x0, x1]) for (const z of [z0, z1]) box(x - .05, x + .05, YARD + .12, y1 - .02, z - .05, z + .05, m.trim);
+  // the big door: four panels, each with a shadow gap, and a lift handle
+  const w = 1.25; box(cx - w - .12, cx + w + .12, YARD, YARD + 2.2, z1, z1 + .03, m.trim); for (let i = 0; i < 4; i++) box(cx - w, cx + w, YARD + .02 + i * .52, YARD + .52 + i * .52, z1 + .02, z1 + .06, m.white, .012); box(cx - .13, cx + .13, YARD + .34, YARD + .38, z1 + .06, z1 + .09, m.dark);
+  // side door and window facing the back yard
+  box(x0 - .03, x0, YARD, YARD + 2.1, -8.4, -7.4, m.trim); box(x0 - .06, x0 - .02, YARD + .02, YARD + 2.02, -8.32, -7.48, m.cab); box(x0 - .1, x0 - .05, YARD + .98, YARD + 1.02, -8.26, -8.2, m.steel);
+  box(x0 - .03, x0, YARD + 1.1, YARD + 1.95, -10.5, -9.5, m.trim); box(x0 - .04, x0 - .02, YARD + 1.17, YARD + 1.88, -10.43, -9.57, m.dark); box(x0 - .05, x0 - .03, YARD + 1.17, YARD + 1.88, -10.02, -9.98, m.trim); }
+
 /* ---------- furniture ---------- */
 cur = 'house';
 const up = f => { cur = 'upper'; f(); cur = 'house'; }; // hung on the walls, hidden when they are cut low
-const hit = (a, b, c, d) => rects.push([a, b, c, d]);
+const hit = (a, b, c, d) => rects.push([a, b, c, d]); hit(px(GAR[0]), px(GAR[1]), pz(GAR[2]), pz(GAR[3]));
 const B = (a, b, c, d, y0, y1, mt, rad = .008) => box(X(a), X(b), y0, y1, Z(c), Z(d), mt, rad);
 const legs = (a, b, c, d, h, mt, t = 8, i = 6) => [[a + i, c + i], [b - i - t, c + i], [a + i, d - i - t], [b - i - t, d - i - t]].forEach(([x, y]) => B(x, x + t, y, y + t, 0, h, mt, 0));
 // chest of drawers. face: side the drawers are on
@@ -388,7 +405,9 @@ function collide() {
       if (l >= RAD) continue; if (l > 1e-4) { me.x = px + dx / l * RAD; me.y = py + dy / l * RAD; } else { const e = [me.x - a, b - me.x, me.y - c, d - me.y], i = e.indexOf(Math.min(...e)); if (i === 0) me.x = a - RAD; if (i === 1) me.x = b + RAD; if (i === 2) me.y = c - RAD; if (i === 3) me.y = d + RAD; } }
     for (const s of [...segs, ...yard, ...doorObjs.filter(o => o.seg && !o.want).map(o => o.seg)]) { const vx = s.b[0] - s.a[0], vy = s.b[1] - s.a[1], t = Math.max(0, Math.min(1, ((me.x - s.a[0]) * vx + (me.y - s.a[1]) * vy) / (vx * vx + vy * vy))), dx = me.x - s.a[0] - vx * t, dy = me.y - s.a[1] - vy * t, l = Math.hypot(dx, dy) || 1e-3, q = RAD + s.r; if (l < q) { me.x += dx / l * (q - l); me.y += dy / l * (q - l); } }
   }
-  me.x = Math.max(-1500, Math.min(3700, me.x)); me.y = Math.max(-1500, Math.min(4300, me.y));
+  // stay inside the fence, except through the front gate as far as the sidewalk
+  const e = .4 * PX, z1 = pz(LOT.f) - e, [g0, g1] = env.gate.map(px); if (me.y > z1 + 1 && me.x > g0 + e - 34 && me.x < g1 - e + 34) { me.x = Math.max(g0 + e, Math.min(g1 - e, me.x)); me.y = Math.min(pz(LOT.f + 1.7), me.y); } else me.y = Math.min(z1, me.y);
+  me.x = Math.max(px(LOT.l) + e, Math.min(px(LOT.r) - e, me.x)); me.y = Math.max(pz(LOT.b) + e, me.y);
 }
 rects.push([942, 1093, 1466, 1720]); // the basement is not on the plan, so stop at the top step
 const yard = env.colliders.map(([x, z, r]) => ({ a: [x * PX + 1088, z * PX + 1297], b: [x * PX + 1088, z * PX + 1297.1], r: r * PX - 10 })), cb = env.carBox, carRect = [cb[0] * PX + 1088, cb[1] * PX + 1088, cb[2] * PX + 1297, cb[3] * PX + 1297];
