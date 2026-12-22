@@ -352,15 +352,19 @@ at('northCounter', () => { const g = new T.Group(), body = new T.Mesh(new Rounde
   const inside = new T.Group(); const bk = new T.Mesh(new T.BoxGeometry(.68, 1.6, .01), m.linen); bk.position.set(X(1463), .92, Z(945) + .004); inside.add(bk); for (let i = 0; i < 4; i++) { const s = new T.Mesh(new T.BoxGeometry(.68, .012, .03), m.steel); s.position.set(X(1463), .4 + i * .34, Z(945) + .018); inside.add(s); } scene.add(inside); });
 // lamps and room lights
 const warm = '#ffd9a0', lights = [];
-built(() => [...lampSpots, { x: X(1000), z: Z(400), y: 2.3, room: 3 }, { x: X(1760), z: Z(1090), y: 2.3, room: 4 }, at('table', () => ({ x: X(1808), z: Z(1783), y: 1.75, room: 5, pend: 1 })), { x: X(640), z: Z(2130), y: 2.3, room: 6 }, { x: X(1620), z: Z(2360), y: 2.3, room: 7 }, { x: X(1235), z: Z(1080), y: HALL[2], room: 8 }]).forEach(s => {
+built(() => [...lampSpots, { x: X(1000), z: Z(400), y: 2.3, room: 3 }, { x: X(1760), z: Z(1090), y: 2.3, room: 4 }, at('table', () => ({ x: X(1808), z: Z(1783), y: 1.75, room: 5, pend: 1 })), { x: X(640), z: Z(2130), y: 2.3, room: 6 }, { x: X(1620), z: Z(2360), y: 2.3, room: 7 }, { x: X(1235), z: Z(1080), y: HALL[2], room: 8 }, { x: X(1017), z: Z(1600), y: 2.3, room: 13, power: 7, reach: 5.5, map: 512, stays: 1 }]).forEach(s => {
   const bulb = new T.MeshStandardMaterial({ color: '#f3ead9', emissive: warm, emissiveIntensity: 0, roughness: .8, side: T.DoubleSide });
   const mesh = s.shade ? new T.Mesh(new T.CylinderGeometry(.1, .15, .2, 32, 1, true), bulb) : s.pend ? new T.Mesh(new T.CylinderGeometry(.06, .24, .2, 36, 1, true), bulb) : new T.Mesh(new T.CylinderGeometry(.17, .15, .08, 32), bulb);
   mesh.position.set(s.x, s.shade || s.pend ? s.y : 2.455, s.z); const g = new T.Group(); g.add(mesh);
   if (s.pend) { const w = new T.Mesh(new T.CylinderGeometry(.006, .006, H - s.y - .1), m.dark); w.position.set(s.x, (H + s.y + .1) / 2, s.z); g.add(w); }
-  const l = new T.PointLight(warm, 1, 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend ? s.y - .08 : 2.3, s.z); l.visible = false; l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0001; l.shadow.normalBias = .014; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; scene.add(l);
-  const it = { on: false, l, bulb, shade: s.shade, label: () => 'Turn light ' + (it.on ? 'off' : 'on'), act() { it.set(!it.on); }, set(v) { it.on = v; l.visible = v; l.intensity = s.shade ? 7 : s.pend ? 9 : 13; bulb.emissiveIntensity = v ? 1.1 : 0; shadowDirty = dirty = true; } };
+  const l = new T.PointLight(warm, 1, s.reach || 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend ? s.y - .08 : 2.3, s.z); l.visible = false; l.castShadow = true; l.shadow.mapSize.set(s.map || 1024, s.map || 1024); l.shadow.bias = -.0001; l.shadow.normalBias = .014; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; scene.add(l);
+  const it = { on: false, l, bulb, shade: s.shade, stays: s.stays, label: () => 'Turn light ' + (it.on ? 'off' : 'on'), act() { it.set(!it.on); }, set(v) { it.on = v; l.visible = v; l.intensity = s.power || (s.shade ? 7 : s.pend ? 9 : 13); bulb.emissiveIntensity = v ? 1.1 : 0; it.flip?.(v); shadowDirty = dirty = true; } };
   g.userData.it = it; g.userData.ceil = !s.shade; active.push(g); scene.add(g); lights.push(it);
 });
+// the switch at the top of the basement stairs, on the wall just inside the door
+built(() => { const lamp = lights.at(-1), g = new T.Group(), plate = new T.Mesh(new RoundedBoxGeometry(.012, .125, .08, 2, .005), m.white), rocker = new T.Mesh(new T.BoxGeometry(.009, .066, .034), m.trim), reach = new T.Mesh(new T.BoxGeometry(.03, .24, .2), M('#fff', { colorWrite: false, depthWrite: false })); // the last one only makes it easier to hit
+  rocker.position.x = -.006; g.add(plate, rocker, reach); g.position.set(X(1093) - .006, 1.2, Z(1440)); [plate, rocker].forEach(o => o.castShadow = o.receiveShadow = true);
+  lamp.flip = v => rocker.rotation.z = v ? .09 : -.09; g.userData.it = { label: () => 'Turn stair light ' + (lamp.on ? 'off' : 'on'), act: () => lamp.act() }; g.userData.ceil = true; active.push(g); scene.add(g); });
 // televisions
 function tv(x, y, z, w, h, ry) {
   const scr = new T.MeshStandardMaterial({ color: '#0c0d0f', roughness: .2, emissive: '#6fa3c4', emissiveIntensity: 0 }), g = new T.Group();
@@ -448,7 +452,7 @@ document.addEventListener('mousemove', e => { if (!locked()) return; if (fresh) 
   if (Math.abs(e.movementX) > 500 || Math.abs(e.movementY) > 500) return; me.yaw -= e.movementX * .0021; me.pitch = Math.max(-1.45, Math.min(1.45, me.pitch - e.movementY * .0021)); dirty = true; });
 // what the centre dot is on: the nearest thing you can use, if no wall is in the way
 function aim() { cam.updateMatrixWorld(); ptr.set(0, 0); ray.setFromCamera(ptr, cam); ray.far = 3.2; const h = ray.intersectObjects(active.filter(g => g.visible), true)[0]; let it = null; if (h) { ray.far = h.distance - .02; const wall = ray.intersectObjects(Object.values(groups).filter(g => g.visible), true).some(q => q.object.material !== m.glass && !q.object.material.isMeshBasicMaterial); if (!wall) { let o = h.object; while (o && !o.userData.it) o = o.parent; it = o?.userData.it || null; } } ray.far = Infinity; return it; }
-function use() { const it = aim(); if (it) { it.act(); dirty = true; hover = null; } }
+function use() { const it = aim(); if (it) { it.act(); dirty = true; hover = undefined; } } // undefined: refresh the label, or hide it if you have looked away
 cv.addEventListener('pointerdown', e => { if (locked()) { if (!e.button) use(); return; } down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, drag: false, id: e.pointerId }; if (st.mode === 'walk') cv.setPointerCapture(e.pointerId); });
 const follow = () => st.mode === 'walk' && !locked() && (lockFailed || !canLock); let fx = null, fy = 0;
 function edgeTurn(dt) {
@@ -467,7 +471,7 @@ addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', ()
 /* ---------- controls ---------- */
 document.querySelectorAll('input[type=radio]').forEach(i => i.addEventListener('change', () => {
   if (i.name === 'mode') return i.value === 'walk' ? enter(rooms.at(-1)) : overview();
-  st[i.name] = i.value; if (i.name === 'time') lights.forEach(l => l.set(i.value === 'evening')); apply(); }));
+  st[i.name] = i.value; if (i.name === 'time') lights.forEach(l => l.stays || l.set(i.value === 'evening')); /* there is no daylight on the stairs, so that light keeps its setting */ apply(); }));
 const go = $('#go'), tags = $('#tags'), labels = [];
 rooms.forEach((r, i) => { if (r.hide) return; go.add(new Option(r.n, i)); if (!r.at) return; const b = document.createElement('button'); b.textContent = r.n; b.addEventListener('click', () => enter(r)); tags.append(b); labels.push({ b, v: new T.Vector3(X(r.at[0]), 0, Z(r.at[1])) }); });
 go.addEventListener('change', () => { if (go.value !== '') { enter(rooms[go.value]); go.blur(); } });
