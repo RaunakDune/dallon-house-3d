@@ -63,7 +63,7 @@ const m = {
   steel: M('#b9bec2', { roughness: .3, metalness: .6 }), dark: M('#26292d', { roughness: .5 }), black: M('#111315', { roughness: .35 }), grey: M('#8a9096'),
   linen: M('#f6f4ef'), amy: M('#8f3f43'), amyRug: M('#6e6a66'), vic: M('#e2b13c'), vicRug: M('#6f7f93'), mc: M('#3f5670'),
   livRug: TX(tex(256, .5, speck('#6d7780', .18, 9000))), sofa: M('#4c5f63'), sofa2: M('#5b7075'), arm: M('#a8693f'), red: M('#c23b34'),
-  b1: M('#a34a3e'), b2: M('#3f6a80'), b3: M('#d2a544'), b4: M('#4d7358'), b5: M('#e6dfd0'), pit: M('#1c1d1f'),
+  b1: M('#a34a3e'), b2: M('#3f6a80'), b3: M('#d2a544'), b4: M('#4d7358'), b5: M('#e6dfd0'), pit: M('#1c1d1f'), unseen: new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide }),
 };
 
 m.paint.shadowSide = m.siding.shadowSide = T.DoubleSide; // stops light leaking through wall corners
@@ -178,6 +178,13 @@ const GAR = [6.8, 10.4, -11.9, -6.4]; // x0, x1, z0, z1 in metres
   // side door and window facing the back yard
   box(x0 - .03, x0, YARD, YARD + 2.1, -8.4, -7.4, m.trim); box(x0 - .06, x0 - .02, YARD + .02, YARD + 2.02, -8.32, -7.48, m.cab); box(x0 - .1, x0 - .05, YARD + .98, YARD + 1.02, -8.26, -8.2, m.steel);
   box(x0 - .03, x0, YARD + 1.1, YARD + 1.95, -10.5, -9.5, m.trim); box(x0 - .04, x0 - .02, YARD + 1.17, YARD + 1.88, -10.43, -9.57, m.dark); box(x0 - .05, x0 - .03, YARD + 1.17, YARD + 1.88, -10.02, -9.98, m.trim); }
+
+// Hallway lamp. Its light reached the kitchen walls through the doorway and left hard-edged stripes above the counters.
+// An unseen shade close to the lamp stops that part. Light heading for the kitchen floor still gets through.
+const HALL = [1235, 1080, 2.3];
+{ cur = 'roof'; const [x, y, h] = HALL, a = 46, at = (v, q) => a / (q - x) * v; // the doorway as seen from the lamp, drawn a hand's width away from it
+  const pane = (l, r, lo, hi) => put(new T.PlaneGeometry((r - l) / PX, hi - lo), m.unseen, new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(X(x + a), h + (lo + hi) / 2, Z(y + (l + r) / 2)));
+  pane(at(974.7 - y, 1388), at(1120.4 - y, 1388), at(1.55 - h, 1388), at(HEAD - h, 1358)); pane(at(972 - y, 1358), at(1123 - y, 1358), at(HEAD - h, 1354), at(HEAD - h, 1358)); } // the second evens out the top edge
 
 /* ---------- furniture ---------- */
 cur = 'house';
@@ -343,7 +350,7 @@ const doorObjs = doors.map(d => {
   const inside = new T.Group(); const bk = new T.Mesh(new T.BoxGeometry(.68, 1.6, .01), m.linen); bk.position.set(X(1463), .92, Z(945) + .004); inside.add(bk); for (let i = 0; i < 4; i++) { const s = new T.Mesh(new T.BoxGeometry(.68, .012, .03), m.steel); s.position.set(X(1463), .4 + i * .34, Z(945) + .018); inside.add(s); } scene.add(inside); }
 // lamps and room lights
 const warm = '#ffd9a0', lights = [];
-[...lampSpots, { x: X(1000), z: Z(400), y: 2.3, room: 3 }, { x: X(1760), z: Z(1090), y: 2.3, room: 4 }, { x: X(1808), z: Z(1783), y: 1.75, room: 5, pend: 1 }, { x: X(640), z: Z(2130), y: 2.3, room: 6 }, { x: X(1620), z: Z(2360), y: 2.3, room: 7 }, { x: X(1235), z: Z(1080), y: 2.3, room: 8 }].forEach(s => {
+[...lampSpots, { x: X(1000), z: Z(400), y: 2.3, room: 3 }, { x: X(1760), z: Z(1090), y: 2.3, room: 4 }, { x: X(1808), z: Z(1783), y: 1.75, room: 5, pend: 1 }, { x: X(640), z: Z(2130), y: 2.3, room: 6 }, { x: X(1620), z: Z(2360), y: 2.3, room: 7 }, { x: X(HALL[0]), z: Z(HALL[1]), y: HALL[2], room: 8 }].forEach(s => {
   const bulb = new T.MeshStandardMaterial({ color: '#f3ead9', emissive: warm, emissiveIntensity: 0, roughness: .8, side: T.DoubleSide });
   const mesh = s.shade ? new T.Mesh(new T.CylinderGeometry(.1, .15, .2, 32, 1, true), bulb) : s.pend ? new T.Mesh(new T.CylinderGeometry(.06, .24, .2, 36, 1, true), bulb) : new T.Mesh(new T.CylinderGeometry(.17, .15, .08, 32), bulb);
   mesh.position.set(s.x, s.shade || s.pend ? s.y : 2.455, s.z); const g = new T.Group(); g.add(mesh);
