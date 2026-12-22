@@ -1,0 +1,52 @@
+# The Dallon House
+
+A fan-made 3D model of the Dallon family home from [Worm](https://parahumans.wordpress.com/) by Wildbow. You can walk through it in first person or look down at it with the walls cut low.
+
+The rooms, doors, windows and furniture are measured from [Wildbow's floorplan](https://imgur.com/a/dallon-family-home-7Y7b2nM).
+
+## Running it
+
+Open `index.html` in a browser. It is a single file and works offline.
+
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Look around | Click the view, then move the mouse |
+| Walk | WASD (hold Shift to go faster) |
+| Use a door, light, TV or the fridge | Point the centre dot at it, then click or press E |
+| Free the mouse | Esc |
+| Go to the overview | Esc again, or the Overview button |
+
+In the overview, drag to turn the house, scroll to zoom, and click a room name to go inside. On a touch screen, drag to look and tap the ground to walk.
+
+## Details not on the floorplan
+
+The floorplan has no scale, so the model assumes interior doors about 32 inches wide. That makes the house about 37 by 44 feet. Colours, materials, ceiling height, the exterior, the yard, the neighbours and the family's belongings are not on the plan. The basement stairs stop after a few steps because the plan does not show the basement.
+
+The Bay, the city skyline and the hills are placed from a map of Brockton Bay, as seen from near Arcadia. The house faces west in the model, which is a guess.
+
+## Building
+
+Needs Node 18 or later.
+
+```
+npm install
+npm run build
+```
+
+This bundles `src/` into `index.html`.
+
+| File | Contents |
+| --- | --- |
+| `src/plan.js` | Walls, doors, windows and rooms, in pixel coordinates from the floorplan |
+| `src/main.js` | The house, furniture, lighting, walking and controls |
+| `src/belongings.js` | The personal items in the bedrooms |
+| `src/env.js` | The yard, street, trees, Bay and sky |
+| `src/page.html` | Page layout and styles |
+
+## Credits
+
+- Worm, its characters and the original floorplan are by Wildbow (John C. McCrae). This is an unofficial fan project.
+- 3D model by RonInDune.
+- Built with [three.js](https://threejs.org/) (MIT license). Text is set in [Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License, see `src/fonts/OFL.txt`).

@@ -1,0 +1,15 @@
+{
+  "name": "dallon-house-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fan-made 3D model of the Dallon house from Worm by Wildbow",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:test": "node build.mjs --test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
