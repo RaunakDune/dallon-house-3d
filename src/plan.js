@@ -94,31 +94,37 @@ const hang = q => ({ ...q, h: xy(q.h), l: q.l * SCALE }), room = q => ({ ...q, p
 export const doors = drawnDoors.map(hang);
 export const rooms = drawnRooms.map(room);
 
-// The basement, from Wildbow's comments: half rec room, a quarter laundry, a spare room for guests and a small bathroom.
-// The bathroom is smaller than the tenth he gave it, and the space that leaves is for storage.
+// The basement, from Wildbow's own sketch of it: rec room across the front, open storage beside the stairs, a workshop with benches
+// around the walls, laundry at the back with a door to the yard, and the spare room and bathroom off the same hall.
 // Same drawing coordinates as upstairs. The last entry of a wall gives the finish of a side: p panelling, c concrete, n nothing to see
 export const DROP = 2.4, STAIR = { x0: (wx(942) - CX) / PX, x1: (wx(1093) - CX) / PX, z0: (wz(1466) - CY) / PX, n: 12, tread: .2, end: 2.98 }; // metres. end: where the stair walls stop
-const ZE = STAIR.end * PX / SCALE + CY, P = { '+z': 'p' }, small = (a, b) => ({ a, b, t: 'w', small: 1 });
+// the stairwell in the side yard: from the grass at z0 down to a landing at foot, by the basement door
+export const PIT = { x0: (wx(2163) - CX) / PX, x1: 7.17, z0: -5.9, foot: -3.9, end: -2.95, n: 11, door: [(wz(636) - CY) / PX, (wz(786) - CY) / PX] };
+const ZE = STAIR.end * PX / SCALE + CY, small = (a, b) => ({ a, b, t: 'w', small: 1 }), C = { '+z': 'c' }, PC = { '+z': 'p', '-z': 'c' };
 const drawnLower = [
-  [13,1103,13,62,'x',[small(470,630)],['-z','-x']], [1103,2163,13,62,'x',[small(1560,1720)],['-z','+x'],{ '+z':'c' }],
-  [13,62,62,808,'z',[],['-x']], [13,62,808,1300,'z',[],['-x'],{ '+x':'c' }], [13,62,1300,2549,'z',[],['-x'],{ '+x':'p' }],
-  [2126,2163,62,1300,'z',[],['+x'],{ '-x':'c' }], [2126,2163,1300,2549,'z',[small(1590,1750),small(2110,2270)],['+x'],{ '-x':'p' }],
+  [13,1103,13,62,'x',[small(470,630)],['-z','-x']], [1103,2163,13,62,'x',[small(1560,1720)],['-z','+x'],C],
+  [13,62,62,832,'z',[],['-x']], [13,62,832,1696,'z',[],['-x'],{ '+x':'c' }], [13,62,1696,2549,'z',[],['-x'],{ '+x':'p' }],
+  [2126,2163,62,1696,'z',[d(636,786),small(1180,1340)],['+x'],{ '-x':'c' }], [2126,2163,1696,2549,'z',[small(2110,2270)],['+x'],{ '-x':'p' }],
   [13,2163,2549,2581,'x',[small(1175,1335)],['+z','-x','+x'],{ '-z':'p' }],
-  [62,715,1290,1310,'x',[d(242,518)],[],{ ...P, '-z':'c' }], [715,1103,1290,1310,'x',[d(743,895)],[],P], [1103,2126,1290,1310,'x',[d(1567,1720)],[],{ ...P, '-z':'c' }],
-  [1093,1113,62,1290,'z',[d(555,707)],[],{ '+x':'c' }], [62,1093,798,818,'x',[],[],{ '+z':'c' }], [705,725,975,1290,'z',[],[],{ '-x':'c' }], [705,1093,975,995,'x',[],[],{ '-z':'c' }],
-  // the laundry only takes up part of its quarter. Concrete holds back ground that was never dug out along two sides (e: earth),
-  // and the footing that carries the middle of the house stands in the room (r: poured concrete)
-  [1874,1920,62,1290,'x',[],[],{ '-x':'r','+x':'n','-z':'n','+z':'n' }], [1920,2126,62,1290,'x',[],[],{ '-x':'n','+x':'n','-z':'n','+z':'n','+y':'e' }],
-  [1113,1209,62,433,'x',[],[],{ '-x':'n','+x':'r','-z':'n','+z':'r' }], [1382,1641,623,900,'x',[],[],{ '-x':'r','+x':'r','-z':'r','+z':'r' }],
-  [1093,1113,1310,ZE,'z',[],[],{ '+x':'p','-x':'n','+z':'p' }], [922,942,1310,ZE,'z',[],[],{ '-x':'p','+x':'n','+z':'p' }],
+  // spare room
+  [1093,1113,62,842,'z',[d(75,223)],[],{ '+x':'c','+z':'c' }], [62,549,822,842,'x',[],[],C], [549,922,822,842,'x',[]], [922,1093,822,842,'x',[],[],C],
+  // bathroom
+  [549,569,842,1257,'z',[],[],{ '-x':'c' }], [922,942,842,1257,'z',[d(1061,1210)],[],{ '+x':'c','+z':'c' }], [569,922,1237,1257,'x',[],[],C],
+  // around the stairs
+  [922,1113,1440,1460,'x',[],[],{ '-z':'c','+z':'n','-x':'c','+x':'c' }], [1093,1113,1460,1696,'z',[],[],{ '+x':'c','-x':'n' }], [1093,1113,1696,ZE,'z',[],[],{ '+x':'p','-x':'n','+z':'p' }],
+  [922,942,1460,1696,'z',[],[],{ '-x':'c','+x':'n' }], [922,942,1696,ZE,'z',[],[],{ '-x':'p','+x':'n','+z':'p' }],
+  // rec room, and the back wall of the workshop
+  [62,922,1683,1709,'x',[],[],PC], [1113,2126,1683,1709,'x',[d(1113,1451)],[],PC], [1435,2126,824,850,'x',[],[],{ '-z':'c','+z':'c','-x':'c' }],
 ];
-const drawnLowerDoors = [ { n:'door', h:[893,1300], c:[-1,0], o:[0,1], l:148 }, { n:'door', h:[1569,1300], c:[1,0], o:[0,-1], l:149 }, { n:'door', h:[1103,557], c:[0,1], o:[-1,0], l:148 } ];
+const drawnLowerDoors = [ { n:'door', h:[1103,221], c:[0,-1], o:[-1,0], l:146 }, { n:'door', h:[932,1208], c:[0,-1], o:[-1,0], l:147 }, { n:'basement door', h:[2146,784], c:[0,-1], o:[1,0], l:146, ext:1, shut:1 } ];
 const drawnLowerRooms = [
-  { n:'Basement stairs', p:r(942,1093,1290,ZE), hide:1 },
-  { n:'Rec room', p:r(62,2126,1300,2549), at:[1590,2130], s:[1160,1990], v:[300,2230] },
-  { n:'Laundry room', p:r(1103,2126,62,1300), at:[1560,440], s:[1300,560], v:[1790,215] },
-  { n:'Basement bathroom', p:r(715,1103,985,1300), at:[905,1140], s:[1045,1255], v:[800,1010] },
-  { n:'Storage', p:r(62,1103,808,1300), at:[380,1060], s:[400,1262], v:[330,860] },
-  { n:'Spare room', p:r(62,1103,62,808), at:[640,420], s:[850,640], v:[250,240] },
+  { n:'Basement stairs', p:r(942,1093,1450,ZE), hide:1 },
+  { n:'Rec room', p:r(62,2126,1696,2549), at:[1590,2230], s:[1180,2060], v:[300,2180] },
+  { n:'Workshop', p:r(1435,2126,837,1696), at:[1780,1300], s:[1515,1480], v:[1900,1000] },
+  { n:'Laundry room', p:r(1103,2126,62,837), at:[1620,440], s:[1295,650], v:[1960,380] },
+  { n:'Basement hall', p:r(932,1435,832,1696), hide:1 },
+  { n:'Basement bathroom', p:r(559,932,832,1247), at:[745,1040], s:[870,1180], v:[700,900] },
+  { n:'Storage', p:r(62,942,832,1696), at:[430,1450], s:[870,1345], v:[250,1440] },
+  { n:'Spare room', p:r(62,1103,62,832), at:[590,330], s:[1010,300], v:[500,640] },
 ];
 export const lower = { walls: drawnLower.map(place), doors: drawnLowerDoors.map(hang), rooms: drawnLowerRooms.map(q => ({ ...room(q), f: 1 })) };

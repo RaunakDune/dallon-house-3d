@@ -6,7 +6,7 @@ import { buildDaylight, daylight, daylightSteps, dimMap } from './daylight.js';
 import { buildEnv } from './env.js';
 import { furnishBedrooms, pictureMaterial, pictureTools } from './belongings.js';
 import { paintPictures } from './wallart.js';
-import { PX, CX, CY, SCALE, X, Z, wx, wz, ax, az, built, at, LOT, walls, diag, doors, rooms, lower, DROP, STAIR } from './plan.js';
+import { PX, CX, CY, SCALE, X, Z, wx, wz, ax, az, built, at, LOT, walls, diag, doors, rooms, lower, DROP, STAIR, PIT } from './plan.js';
 const $ = s => document.querySelector(s), VW = () => $('main').clientWidth, VH = () => $('main').clientHeight;
 const H = 2.5, HEAD = 2.08, LOW = 1.0, YARD = -.2, SLAB = -.22, SOFFIT = .35; // SLAB: basement ceiling. SOFFIT: how far the stairs' headroom reaches up into the living room bookcase
 
@@ -65,7 +65,7 @@ const m = {
   steel: M('#b9bec2', { roughness: .3, metalness: .6 }), dark: M('#26292d', { roughness: .5 }), black: M('#111315', { roughness: .35 }), grey: M('#8a9096'),
   linen: M('#f6f4ef'), amy: M('#8f3f43'), amyRug: M('#6e6a66'), vic: M('#e2b13c'), vicRug: M('#6f7f93'), mc: M('#3f5670'),
   livRug: TX(tex(256, .5, speck('#6d7780', .18, 9000))), sofa: M('#4c5f63'), sofa2: M('#5b7075'), arm: M('#a8693f'), red: M('#c23b34'),
-  b1: M('#a34a3e'), b2: M('#3f6a80'), b3: M('#d2a544'), b4: M('#4d7358'), b5: M('#e6dfd0'), unseen: new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide }),
+  b1: M('#a34a3e'), b2: M('#3f6a80'), b3: M('#d2a544'), b4: M('#4d7358'), b5: M('#e6dfd0'), well: M('#a3a19b'), jar: M('#e9dcc0', { emissive: '#ffcf8a', emissiveIntensity: 0 }), unseen: new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide }),
 };
 
 m.paint.shadowSide = m.siding.shadowSide = T.DoubleSide; // stops light leaking through wall corners
@@ -156,7 +156,7 @@ built(() => flat(R(13, 2163, 13, 2581), 0, m.wood, [stair]));
 flat(rooms[0].p, .004, m.amyFloor); flat(rooms[1].p, .004, m.vicFloor); flat(rooms[2].p, .004, m.mcFloor); flat(rooms[3].p, .004, m.bathFloor); flat(rooms[4].p, .004, m.kitFloor);
 built(() => [[13, 2163, 13, 20], [13, 2163, 2574, 2581], [13, 20, 13, 2581], [2156, 2163, 13, 2581]].forEach(q => box(X(q[0]), X(q[1]), -.3, -.002, Z(q[2]), Z(q[3]), m.base)));
 const px = v => v * PX + 1088, pz = v => v * PX + 1297, walkEnd = pz(LOT.f + .7); // metres back to plan pixels
-flat(R(px(LOT.l), px(LOT.r), pz(LOT.b), walkEnd), YARD, m.grass, [R(wx(20), wx(2156), wz(20), wz(2574))]);
+flat(R(px(LOT.l), px(LOT.r), pz(LOT.b), walkEnd), YARD, m.grass, [R(wx(20), wx(2156), wz(20), wz(2574)), R(px(PIT.x0), px(PIT.x1 + .12), pz(PIT.z0), pz(PIT.end + .1))]);
 built(() => { box(X(1440), X(1765), YARD, -.04, Z(2581), Z(2790), m.stone, .01); box(X(1500), X(1705), YARD, -.185, Z(2790), LOT.f + .7, m.stone);
 box(X(2163), X(2370), YARD, -.04, Z(810), Z(1030), m.stone, .01);
 });
@@ -171,6 +171,19 @@ const flight = (from, to, y = 0) => { const { x0, x1, z0, n, tread } = STAIR, ri
 // a kerb and a grate in the yard over each basement window
 for (const [a, b, c, d, dir, ops, out] of lower.walls) for (const o of ops) if (o.small) { const s = out.find(q => q[1] === (dir === 'x' ? 'z' : 'x')), k = (o.a + o.b) / 2, side = s[0] === '+' ? 1 : -1, x = dir === 'x' ? X(k) : X(side > 0 ? b : a), z = dir === 'x' ? Z(side > 0 ? d : c) : Z(k), ry = dir === 'x' ? side > 0 ? 0 : Math.PI : side * Math.PI / 2;
   frame = mat4(x, YARD, z, ry); place(new T.CircleGeometry(.6, 14, Math.PI, Math.PI).rotateX(-Math.PI / 2), m.dark, 0, .012, 0); place(new T.TorusGeometry(.6, .03, 5, 14, Math.PI).rotateX(Math.PI / 2), m.steel, 0, .03, 0); for (let i = -4; i <= 4; i++) { const u = i * .125, r = Math.sqrt(.36 - u * u); box(u - .009, u + .009, .02, .04, 0, r, m.steel); } frame = null; }
+// the way into the basement from the yard: concrete steps down along the house to a landing with a drain, and a railing around the drop
+const PITLIGHT = new T.PointLight('#ffd9a0', 0, 3.4, 1.5);
+{ const { x0, x1, z0, foot, end, door: [da, db] } = PIT, q = Math.PI / 2, face = (a, b, lo, hi) => facing(b - a, hi - lo, x0 + .012, (lo + hi) / 2, (a + b) / 2, m.well, 0, q), HD = -DROP + 1.98;
+  box(x0, x1, YARD - .21, YARD + .004, z0 - .3, z0, m.stone); for (let i = 0; i < 10; i++) box(x0, x1, YARD - .2 * (i + 1) - .22, YARD - .2 * (i + 1), z0 + i * .2 - .015, z0 + (i + 1) * .2, m.stone); box(x0, x1, -DROP - .05, -DROP, foot, end, m.stone);
+  cyl((x0 + x1) / 2 + .1, -DROP, -DROP + .006, (foot + end) / 2, .09, m.dark, .09, 20); for (let i = -2; i <= 2; i++) box((x0 + x1) / 2 + .1 + i * .03 - .006, (x0 + x1) / 2 + .1 + i * .03 + .006, -DROP + .006, -DROP + .01, (foot + end) / 2 - .07, (foot + end) / 2 + .07, m.steel);
+  facing(end - z0, DROP + YARD + .1, x1, (YARD + .1 - DROP) / 2, (z0 + end) / 2, m.well, 0, -q); facing(x1 - x0, DROP + YARD + .1, (x0 + x1) / 2, (YARD + .1 - DROP) / 2, end, m.well, 0, 2 * q);
+  box(x1 - .015, x1 + .12, YARD - .05, YARD + .1, z0 - .02, end + .1, m.stone, .01); box(x0, x1 - .015, YARD - .05, YARD + .1, end - .015, end + .1, m.stone, .01);
+  face(z0, da, -DROP, -.004); face(da, db, HD, -.004); face(db, end, -DROP, -.004); for (const [a, b, lo, hi] of [[da - .05, da, -DROP, HD + .05], [db - .02, db, -DROP, HD + .05], [da, db, HD, HD + .05]]) box(x0, x0 + .03, lo, hi, a, b, m.trim);
+  const bar = (a, b, r = .018) => { const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A), L = d.length(); put(new T.CylinderGeometry(r, r, L, 8), m.dark, new T.Matrix4().compose(A.addScaledVector(d, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1))); }, g = YARD + .1, rx = x1 + .06, rz = end + .05;
+  for (const z of [z0 + .05, z0 + 1.03, z0 + 2.0, rz]) bar([rx, g, z], [rx, g + .9, z]); bar([x0 + .06, g, rz], [x0 + .06, g + .9, rz]); for (const y of [.32, .61, .9]) { bar([rx, g + y, z0 + .05], [rx, g + y, rz], y > .8 ? .022 : .012); bar([rx, g + y, rz], [x0 + .06, g + y, rz], y > .8 ? .022 : .012); }
+  bar([x0 + .08, YARD + .85, z0 - .05], [x0 + .08, -DROP + .95, foot - .05], .02); for (const t of [.12, .5, .88]) { const y = YARD + .85 + (-DROP + .95 - YARD - .85) * t, z = z0 - .05 + (foot - z0) * t; box(x0, x0 + .08, y - .035, y - .015, z - .012, z + .012, m.dark); }
+  // a jar light over the door
+  const lz = (da + db) / 2; box(x0, x0 + .05, .1, .2, lz - .05, lz + .05, m.dark, .008); cyl(x0 + .1, .16, .2, lz, .05, m.dark, .04, 14); cyl(x0 + .1, .02, .16, lz, .035, m.jar, .045, 14); PITLIGHT.position.set(x0 + .2, -.02, lz); }
 cur = 'roof';
 built(() => { const o = 75, x0 = X(13 - o), x1 = X(2163 + o), z0 = Z(13 - o), z1 = Z(2581 + o), y0 = H + .12, y1 = H + 2.5, cx = (x0 + x1) / 2, ins = (x1 - x0) / 2;
   const a = [x0, y0, z0], b = [x1, y0, z0], c = [x1, y0, z1], d = [x0, y0, z1], e = [cx, y1, z0 + ins], f = [cx, y1, z1 - ins];
@@ -387,7 +400,7 @@ const active = [], lights = []; let dirty = true, shadowDirty = true;
 const HOUSE = { scene, root: scene, groups, active, lights, head: HEAD, top: H, rects, segs, walls, soil(p) { if (!p) shadowDirty = true; else if (shadowDirty !== true) (shadowDirty ||= []).push(p); } };
 const angle = v => Math.atan2(-v[1], v[0]);
 const makeDoor = (d, F) => {
-  const g = new T.Group(), L = d.l / PX, h = F.head - .02, mt = d.ext ? M(d.n === 'front door' ? '#8c2f2f' : '#4d5b63', { roughness: .5 }) : m.trim;
+  const g = new T.Group(), L = d.l / PX, h = F.head - .02, mt = d.ext ? M(d.n === 'front door' ? '#8c2f2f' : '#4d5b63', { roughness: .5, ...(d.shut && { emissive: '#5a4a34', emissiveIntensity: .4 }) }) : m.trim;
   const wood = [new T.BoxGeometry(L, h, .042).translate(L / 2, h / 2 + .01, 0)], knobs = [];
   for (const s of [-1, 1]) { for (const [y0, y1] of [[.2, .95], [1.1, 1.9]]) wood.push(new T.BoxGeometry(L * .66, y1 - y0, .006).translate(L / 2, (y0 + y1) / 2, s * .023)); knobs.push(new T.SphereGeometry(.03, 12, 8).translate(L - .07, 1, s * .055)); }
   g.add(new T.Mesh(mergeGeometries(wood), mt), new T.Mesh(mergeGeometries(knobs), m.steel));
@@ -395,6 +408,7 @@ const makeDoor = (d, F) => {
   const c = angle(d.c); let o = angle(d.o); while (o - c > Math.PI) o -= 2 * Math.PI; while (o - c < -Math.PI) o += 2 * Math.PI;
   const it = { g, c, o, t: 1, want: 1, d, f: F, label: () => (it.want ? 'Close ' : 'Open ') + d.n, act() { it.want = 1 - it.want; } };
   g.rotation.y = o; it.seg = { a: d.h, b: [d.h[0] + d.c[0] * d.l, d.h[1] + d.c[1] * d.l], r: 4 };
+  if (d.shut) { it.t = it.want = 0; g.rotation.y = c; }
   g.userData.it = it; F.active.push(g); F.root.add(g); return it;
 };
 const doorObjs = doors.map(d => makeDoor(d, HOUSE));
@@ -440,17 +454,18 @@ const renderer = new T.WebGLRenderer({ canvas: $('#view'), antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.NeutralToneMapping;
 const hemi = new T.HemisphereLight(), sun = new T.DirectionalLight(), fill = new T.DirectionalLight(), sunShadow = sun.shadow;
 sun.position.set(-9, 13, 12); fill.position.set(6, 5, -9); sun.castShadow = true; sunShadow.mapSize.set(4096, 4096); sunShadow.bias = -.0004; sunShadow.normalBias = .025; sunShadow.autoUpdate = false;
-Object.assign(sunShadow.camera, { left: -20, right: 20, top: 18, bottom: -18, near: 1, far: 50 }); scene.add(hemi, sun, fill); scene.fog = new T.Fog('#fff', 90, 560); const indoors = scene.children.length, env = buildEnv(scene, renderer), outdoors = scene.children.slice(indoors);
+Object.assign(sunShadow.camera, { left: -20, right: 20, top: 18, bottom: -18, near: 1, far: 50 }); scene.add(hemi, sun, fill, PITLIGHT); scene.fog = new T.Fog('#fff', 90, 560); const indoors = scene.children.length, env = buildEnv(scene, renderer), outdoors = scene.children.slice(indoors);
 const cam = new T.PerspectiveCamera(42, 1, .06, 900), orbit = new OrbitControls(cam, renderer.domElement);
 Object.assign(orbit, { enableDamping: true, dampingFactor: .1, maxPolarAngle: 1.45, minDistance: 3, maxDistance: 60 }); orbit.addEventListener('change', () => dirty = true);
 const st = { mode: 'walk', cut: 'low', time: 'evening' };
 const me = { x: 1600, y: 3250, yaw: 0, pitch: 0, f: 0, eye: 1.42, goal: null }, keys = new Set();
 
 const blind = new T.Mesh(new T.PlaneGeometry(STAIR.x1 - STAIR.x0, DROP + SLAB), new T.MeshBasicMaterial({ color: '#0c0a08' })); blind.rotation.y = Math.PI; blind.position.set((STAIR.x0 + STAIR.x1) / 2, (SLAB - DROP) / 2, STAIR.end); scene.add(blind);
+const pitBlind = new T.Mesh(new T.PlaneGeometry(PIT.door[1] - PIT.door[0], 1.98), blind.material); pitBlind.rotation.y = Math.PI / 2; pitBlind.position.set(PIT.x0 - .02, -DROP + .99, (PIT.door[0] + PIT.door[1]) / 2); scene.add(pitBlind);
 /* ---------- the basement: its own file, loaded once the house is on screen ---------- */
-let cellar = null, fetching = null; const movers = doorObjs, stairStop = [wx(942), wx(1093), wz(1466), wz(1720)];
+let cellar = null, fetching = null; const movers = doorObjs, stairStop = [wx(942), wx(1093), wz(1466), wz(1720)], pitStop = [px(PIT.x0), px(PIT.x1), pz(PIT.z0 + .3), pz(PIT.end)], pitWalls = [[px(PIT.x1), px(PIT.x1 + .12), pz(PIT.z0), pz(PIT.end + .1)], [px(PIT.x0), px(PIT.x1 + .12), pz(PIT.end), pz(PIT.end + .1)]];
 // only the parts of three.js that basement.js uses, so the bundler can still drop the rest
-const PARTS = { BoxGeometry: T.BoxGeometry, CanvasTexture: T.CanvasTexture, Color: T.Color, CylinderGeometry: T.CylinderGeometry, DirectionalLight: T.DirectionalLight, DoubleSide: T.DoubleSide, Euler: T.Euler, Group: T.Group, HemisphereLight: T.HemisphereLight, Matrix4: T.Matrix4, Mesh: T.Mesh, MeshBasicMaterial: T.MeshBasicMaterial, MeshStandardMaterial: T.MeshStandardMaterial, PlaneGeometry: T.PlaneGeometry, PointLight: T.PointLight, SRGBColorSpace: T.SRGBColorSpace, SphereGeometry: T.SphereGeometry, TorusGeometry: T.TorusGeometry };
+const PARTS = { BoxGeometry: T.BoxGeometry, CanvasTexture: T.CanvasTexture, Color: T.Color, CylinderGeometry: T.CylinderGeometry, DirectionalLight: T.DirectionalLight, DoubleSide: T.DoubleSide, Euler: T.Euler, Group: T.Group, HemisphereLight: T.HemisphereLight, Matrix4: T.Matrix4, Mesh: T.Mesh, MeshBasicMaterial: T.MeshBasicMaterial, MeshStandardMaterial: T.MeshStandardMaterial, PlaneGeometry: T.PlaneGeometry, SpotLight: T.SpotLight, LatheGeometry: T.LatheGeometry, Vector2: T.Vector2, PointLight: T.PointLight, SRGBColorSpace: T.SRGBColorSpace, SphereGeometry: T.SphereGeometry, TorusGeometry: T.TorusGeometry };
 // Everything here is done in slices of a few milliseconds, one per frame, so that walking around stays smooth while it loads.
 // hurry: someone asked for the basement by name, so get there sooner
 // It starts as soon as the house is on screen, when most people are still standing at the gate, and takes bigger steps until they move
@@ -460,8 +475,8 @@ async function build() {
   sliced = performance.now(); const F = { scene: new T.Scene(), root: new T.Group(), groups: {}, active: [], lights: [], head: 1.98, top: DROP + SLAB, rects: [], segs: [], walls: lower.walls, dirty: true, soil() { F.dirty = true; } };
   F.root.position.y = -DROP; F.scene.add(F.root); solids = F.rects;
   const V = { h: F.top, head: F.head, sill: 1.46, top: 2.0, out: m.base, n: 'none' };
-  await window.dallonBasement({ rest, T: PARTS, m, M, TX, tex, planks, speck, tiles, put, place, raw, box, cyl, sides, B, legs, drawers, shelf, chair, rug, couch, bed, pillow, flight, facing, hit, tools, pictureMaterial, pictureTools, paintPictures, lower, F, V, STAIR, DROP, X, Z, px, pz, wx, wz, buildWall, into: n => cur = n, turn: (x, y, z, ry, f) => { frame = mat4(x, y, z, ry); f(); frame = null; }, lamp: s => makeLamp(s, F), refresh: () => dirty = true });
-  F.plotted = F.rects.slice(F.solidWalls); for (const n of Object.keys(sets)) { await rest(); F.groups[n] = bake(n, F.root); } await rest(); contactShade(F.rects, F.groups.b); await rest();
+  await window.dallonBasement({ rest, T: PARTS, m, M, TX, tex, planks, speck, tiles, put, place, raw, box, cyl, sides, B, legs, drawers, shelf, chair, rug, couch, bed, pillow, flight, facing, hit, tools, pictureMaterial, pictureTools, paintPictures, lower, F, V, STAIR, PIT, DROP, X, Z, px, pz, wx, wz, buildWall, into: n => cur = n, turn: (x, y, z, ry, f) => { frame = mat4(x, y, z, ry); f(); frame = null; }, lamp: s => makeLamp(s, F), refresh: () => dirty = true });
+  F.plotted = F.rects.slice(F.solidWalls); F.rects.push(...pitWalls); for (const n of Object.keys(sets)) { await rest(); F.groups[n] = bake(n, F.root); } await rest(); contactShade(F.rects, F.groups.b); await rest();
   for (const d of lower.doors) movers.push(makeDoor(d, F));  solids = rects; F.dim = dimMap(F.zones, -DROP); F.scene.updateMatrixWorld();
   // its own copies of the shared materials. One material used on both floors would have to change shaders twice in every frame on the stairs
   const used = new Set(), copy = new Map(); scene.traverse(o => o.material && used.add(o.material)); F.scene.traverse(o => { const q = o.material; if (q && used.has(q)) { if (!copy.has(q)) copy.set(q, q.clone()); o.material = copy.get(q); } }); return F;
@@ -485,7 +500,7 @@ function fetchLower() {
     const maps = new Set([F.dim.map, F.day?.map].filter(Boolean)); F.scene.traverse(o => { for (const k of ['map', 'emissiveMap']) if (o.material?.[k]) maps.add(o.material[k]); }); for (const t of maps) { await rest(); renderer.initTexture(t); }
     if (hurry) await renderer.compileAsync(F.scene, cam); else { const seen = new Set(), some = []; F.scene.traverseVisible(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); some.push(o); } }); for (const o of some) { const had = renderer.info.programs.length; renderer.compile(o, cam, F.scene); if (renderer.info.programs.length > had) { await nextFrame(); await nextFrame(); } else await rest(); } await renderer.compileAsync(F.scene, cam); } // one new shader at a time
     await rehearse(F);
-    cellar = F; rects.splice(rects.indexOf(stairStop), 1); if (st.mode === 'walk') { if (!night()) F.day ??= buildDaylight(lower.walls, F.rects.slice(0, F.solidWalls), [], -DROP, .34); F.show(true, false, night()); blind.visible = false; dirty = true; } else apply();
+    cellar = F; for (const q of [stairStop, pitStop]) rects.splice(rects.indexOf(q), 1); if (st.mode === 'walk') { if (!night()) F.day ??= buildDaylight(lower.walls, F.rects.slice(0, F.solidWalls), [], -DROP, .34); F.show(true, false, night()); blind.visible = false; dirty = true; } else apply();
   }).catch(e => { console.error(e); fetching = null; throw e; });
 }
 // for the menu and the overview, where someone asked for it: say so if it takes a moment or fails
@@ -502,7 +517,7 @@ function apply() {
   sun.color.set(night ? '#b9c8e2' : '#fff1da'); sun.intensity = night ? .35 : walk ? 3 : 2.3; fill.intensity = night ? .08 : .55;
   document.body.dataset.mode = st.mode; paintMap();
   for (const [k, v] of Object.entries(st)) document.querySelectorAll(`[name=${k}]`).forEach(i => i.checked = i.value === v);
-  hint(); m.ceil.emissive.set(night ? '#564632' : '#000'); shadowDirty = dirty = true; blind.visible = !cellar || !walk; if (cellar) { if (!night) cellar.day ??= buildDaylight(lower.walls, cellar.rects.slice(0, cellar.solidWalls), [], -DROP, .34); cellar.show(walk, !walk, night); cellar.dirty = true; }
+  hint(); m.ceil.emissive.set(night ? '#564632' : '#000'); shadowDirty = dirty = true; PITLIGHT.intensity = night ? 2.6 : 0; m.jar.emissiveIntensity = night ? 1.6 : 0; blind.visible = !cellar || !walk; if (cellar) { if (!night) cellar.day ??= buildDaylight(lower.walls, cellar.rects.slice(0, cellar.solidWalls), [], -DROP, .34); cellar.show(walk, !walk, night); cellar.dirty = true; }
 }
 function hint() {
   const touch = !matchMedia('(any-pointer:fine)').matches;
@@ -524,6 +539,7 @@ async function enter(r, first) {
 /* ---------- walking ---------- */
 const RAD = 34;
 const onStairs = (z0 = .5, z1 = 3.28) => { const x = X(me.x), z = Z(me.y); return x > STAIR.x0 - .05 && x < STAIR.x1 + .05 && z > z0 && z < z1; };
+const inPit = (a = PIT.z0 - .1) => { const x = X(me.x), z = Z(me.y); return x > PIT.x0 - .02 && x < PIT.x1 + .02 && z > a && z < PIT.end + .02; };
 function collide() {
   const F = me.f ? cellar : HOUSE, posts = me.f ? [] : [carRect], round = me.f ? F.segs : [...segs, ...yard];
   for (let k = 0; k < 3; k++) {
@@ -535,22 +551,23 @@ function collide() {
   const e = .4 * PX, z1 = pz(LOT.f) - e, [g0, g1] = env.gate.map(px); if (me.y > z1 + 1 && me.x > g0 + e - 34 && me.x < g1 - e + 34) { me.x = Math.max(g0 + e, Math.min(g1 - e, me.x)); me.y = Math.min(pz(LOT.f + 1.7), me.y); } else me.y = Math.min(z1, me.y);
   me.x = Math.max(px(LOT.l) + e, Math.min(px(LOT.r) - e, me.x)); me.y = Math.max(pz(LOT.b) + e, me.y);
 }
-rects.push(stairStop); // stop at the top step until the basement is ready
+rects.push(stairStop, pitStop, ...pitWalls); // stop at the top steps until the basement is ready
 const yard = env.colliders.map(([x, z, r]) => ({ a: [x * PX + 1088, z * PX + 1297], b: [x * PX + 1088, z * PX + 1297.1], r: r * PX - 10 })), cb = env.carBox, carRect = [cb[0] * PX + 1088, cb[1] * PX + 1088, cb[2] * PX + 1297, cb[3] * PX + 1297];
 const inPoly = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 const drawn = () => [(me.x - CX) / SCALE + CX, (me.y - CY) / SCALE + CY]; // where you are on the drawing
 function step(dt) {
   let f = 0, s = 0, turn = 0; const k = c => keys.has(c);
   if (k('KeyW') || k('ArrowUp')) f++; if (k('KeyS') || k('ArrowDown')) f--; if (k('KeyD')) s++; if (k('KeyA')) s--; if (k('ArrowLeft')) turn++; if (k('ArrowRight')) turn--;
-  me.yaw += turn * 1.9 * dt; const steps = cellar && onStairs(.85), v = (k('ShiftLeft') || k('ShiftRight') ? 3.4 : 1.9) * (steps ? .62 : 1) * PX * dt, ox = me.x, oy = me.y, sn = Math.sin(me.yaw), cs = Math.cos(me.yaw);
+  me.yaw += turn * 1.9 * dt; const steps = cellar && (onStairs(.85) || inPit() && Z(me.y) < PIT.foot + .15), v = (k('ShiftLeft') || k('ShiftRight') ? 3.4 : 1.9) * (steps ? .62 : 1) * PX * dt, ox = me.x, oy = me.y, sn = Math.sin(me.yaw), cs = Math.cos(me.yaw);
   if (f || s) { me.goal = null; const l = Math.hypot(f, s); me.x += (-sn * f + cs * s) / l * v; me.y += (-cs * f - sn * s) / l * v; }
   else if (me.goal) { const dx = me.goal[0] - me.x, dy = me.goal[1] - me.y, l = Math.hypot(dx, dy); if (l < v) { me.x = me.goal[0]; me.y = me.goal[1]; me.goal = null; } else { me.x += dx / l * v; me.y += dy / l * v; } }
   collide(); const moved = Math.hypot(me.x - ox, me.y - oy); if (me.goal && moved < v * .15) me.goal = null;
-  const [ux, uy] = drawn(), slab = (ux > 0 && ux < 2175 && uy > 0 && uy < 2790 && (uy < 2590 || (ux > 1440 && ux < 1765))) || (ux >= 2163 && ux < 2370 && uy > 810 && uy < 1030), stairs = cellar && onStairs(.85), eye = 1.6 + (stairs ? -Math.max(0, Math.min(DROP, (Z(me.y) - .9))) : me.f ? -DROP : slab ? 0 : YARD);
+  const [ux, uy] = drawn(), slab = (ux > 0 && ux < 2175 && uy > 0 && uy < 2790 && (uy < 2590 || (ux > 1440 && ux < 1765))) || (ux >= 2163 && ux < 2370 && uy > 810 && uy < 1030), stairs = cellar && onStairs(.85), pit = cellar && inPit(), eye = 1.6 + (stairs ? -Math.max(0, Math.min(DROP, (Z(me.y) - .9))) : pit ? YARD - Math.max(0, Math.min(1, (Z(me.y) - PIT.z0 + .08) / (DROP + YARD))) * (DROP + YARD) : me.f ? -DROP : slab ? 0 : YARD);
   // halfway down, the basement takes over from the house
   if (stairs) { const f = Z(me.y) > (me.f ? 1.7 : 1.8) ? 1 : 0; if (f !== me.f) { me.f = f; dirty = true; } }
+  if (pit) { const f = Z(me.y) > PIT.z0 + (me.f ? .95 : 1.05) ? 1 : 0; if (f !== me.f) { me.f = f; dirty = true; } }
   if (fetching && !cellar && onStairs(.1, 1)) hurry = true; // waiting at the top step
-  if (me.eye === null) me.eye = eye; const de = eye - me.eye; if (Math.abs(de) > .001) { me.eye += de * Math.min(1, dt * (stairs ? 22 : 9)); dirty = true; }
+  if (me.eye === null) me.eye = eye; const de = eye - me.eye; if (Math.abs(de) > .001) { me.eye += de * Math.min(1, dt * (stairs || pit ? 22 : 9)); dirty = true; }
   if (moved > .01 || turn) dirty = true;
   cam.position.set(X(me.x), me.eye, Z(me.y)); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
 }
@@ -558,7 +575,7 @@ function step(dt) {
 /* ---------- pointer ---------- */
 const ray = new T.Raycaster(), ptr = new T.Vector2(), cv = renderer.domElement; let down = null, hover = null, lastMove = null;
 // the floors in reach: both of them on the stairs
-const near = () => st.mode === 'over' ? [seesBasement() ? cellar : HOUSE] : cellar && onStairs() ? [HOUSE, cellar] : [me.f ? cellar : HOUSE];
+const near = () => st.mode === 'over' ? [seesBasement() ? cellar : HOUSE] : cellar && (onStairs() || inPit(-7.5) || me.f && seesOut()) ? [HOUSE, cellar] : [me.f ? cellar : HOUSE];
 const handles = () => near().flatMap(F => F.active.filter(g => g.visible)), shell = () => near().flatMap(F => Object.values(F.groups).filter(g => g.visible));
 function pick(e) { cam.updateMatrixWorld(); const b = cv.getBoundingClientRect(); ptr.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(ptr, cam);
   const vis = [...handles(), ...shell()], h = ray.intersectObjects(vis, true).find(q => q.object.material !== m.glass && !q.object.material.isMeshBasicMaterial); if (!h) return {};
@@ -597,7 +614,7 @@ every.forEach((r, i) => { if (r.hide) return; go.add(new Option(r.n, i)); if (!r
 go.addEventListener('change', () => { if (go.value !== '') { enter(every[go.value]); go.blur(); } });
 
 /* ---------- small plan while walking ---------- */
-HOUSE.plotted = rects.slice(wallRects, -1); const map = $('#map'), mg = map.getContext('2d'), base = document.createElement('canvas'), ms = .075, md = 2;
+HOUSE.plotted = rects.slice(wallRects, -4); const map = $('#map'), mg = map.getContext('2d'), base = document.createElement('canvas'), ms = .075, md = 2;
 base.width = map.width = 2176 * ms * md; base.height = map.height = 2600 * ms * md;
 // dark text and map outdoors and in the overview by day, white text indoors and in the evening
 const darkText = () => { const [x, y] = drawn(); return st.time === 'day' && !(st.mode === 'walk' && me.f) && (st.mode === 'over' || x < 13 || x > 2163 || y < 13 || y > 2581); };
@@ -615,14 +632,17 @@ function resize() { const w = VW(), h = VH(); renderer.setSize(w, h, false); cam
 new ResizeObserver(resize).observe($('main'));
 const tmp = new T.Vector3();
 const view = new T.Frustum(), viewM = new T.Matrix4(), foot = new T.Box3(new T.Vector3(STAIR.x0, -DROP, 2.9), new T.Vector3(STAIR.x1, SLAB, 3)); renderer.info.autoReset = false;
-// Only the floor you are on is drawn. The other one is added while it can be seen up or down the stairs
+// Only the floor you are on is drawn. The other one is added while it can be seen up or down the stairs, or through the basement door
+const doorway = new T.Box3(new T.Vector3(PIT.x0 - .3, -DROP, PIT.door[0]), new T.Vector3(PIT.x0, -DROP + 1.98, PIT.door[1])), inView = q => { cam.updateMatrixWorld(); view.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); return view.intersectsBox(q); };
+const seesOut = () => Z(me.y) < -2.5 && movers.some(o => o.d?.shut && o.t > .01) && inView(doorway);
 function floors() {
   if (!cellar) return [HOUSE]; if (st.mode === 'over') return [seesBasement() ? cellar : HOUSE];
-  const x = X(me.x), z = Z(me.y); if (!me.f) return x > STAIR.x0 - .1 && x < .85 && z > -1 && z < 3 ? [HOUSE, cellar] : [HOUSE];
-  if (z < 2.9) return onStairs() ? [cellar, HOUSE] : [cellar]; cam.updateMatrixWorld(); view.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); return view.intersectsBox(foot) ? [cellar, HOUSE] : [cellar];
+  const x = X(me.x), z = Z(me.y); if (!me.f) return x > STAIR.x0 - .1 && x < .85 && z > -1 && z < 3 || x > PIT.x0 && z > PIT.z0 - 2.5 && z < 0 ? [HOUSE, cellar] : [HOUSE];
+  // looking out, the yard and the sky go first and the basement is drawn over them
+  if (inPit() || seesOut()) return [HOUSE, cellar]; if (z < 2.9) return onStairs() ? [cellar, HOUSE] : [cellar]; return inView(foot) ? [cellar, HOUSE] : [cellar];
 }
 function draw() {
-  const list = floors(), walk = st.mode === 'walk'; renderer.info.reset();
+  const list = floors(), walk = st.mode === 'walk'; renderer.info.reset(); pitBlind.visible = !list.includes(cellar);
   list.forEach((F, i) => {
     if (F === HOUSE) { if (shadowDirty) { sunShadow.needsUpdate = true; lights.forEach(l => { if (shadowDirty === true || shadowDirty.some(p => p.distanceTo(l.l.position) < 5.5)) l.l.shadow.needsUpdate = true; }); shadowDirty = false; } env.frame(cam, walk, orbit.target); daylight(walk && st.time === 'day', day); }
     else { if (F.dirty) { F.lights.forEach(l => l.l.shadow.needsUpdate = true); F.dirty = false; } daylight(walk, st.time === 'day' ? F.day : F.dim); }
