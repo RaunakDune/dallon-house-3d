@@ -226,6 +226,8 @@ function shelf(a, b, c, d, h, back, mt = m.oak, n = Math.max(1, Math.round(h / .
   }
 }
 // bed. head: side the pillows are on
+// bed fabrics cast shadows from both faces, so no line of light shows where a pillow meets the sheet
+[m.linen, m.amy, m.vic, m.mc].forEach(q => q.shadowSide = T.DoubleSide);
 // soft shapes for the beds. A pillow is two domed faces sharing one seam, with the corners pulled out a little
 function pillow(depth, width, thick, n = 4, k = 5) {
   const pos = [], ix = [], id = [[], []], ease = v => Math.sin(v * Math.PI / 2);
@@ -263,11 +265,9 @@ function bed(a, b, c, d, head, cover, throwCloth, wide) {
   lay([[foot, .27], [foot + .004, .12], [foot + .02, .035], [foot + .055, .006], ...span(foot + .1, open, 11), [open + .012, .008], [open + .018, .03]], .56, cover, .004);
   lay(edge(open - .2, open + .025, 2, .014), .572, m.linen);
   lay(edge(foot + .2, foot + .2 + (wide ? .5 : .4), 3, .014), .572, throwCloth);
-  // pillows lean on the headboard, and the cushions lean on them
-  for (const z of wide ? [-w * .48, w * .48] : [0]) {
-    place(pillow(.42, wide ? w * .84 : w * 1.5, .1).rotateZ(.36), m.linen, l - .27, .655, z);
-    place(pillow(.27, .42, .07, 4, 4).rotateZ(.72), cover, l - .455, .69, z);
-  }
+  // pillows lean on the headboard and the cushions lean on them. Each is set so its front edge presses a little way into the mattress
+  const press = .52, lean = (depth, width, thick, tilt, n, k, mt, x, z) => place(pillow(depth, width, thick, n, k).rotateZ(tilt), mt, x, press + Math.sin(tilt) * depth / 2, z);
+  for (const z of wide ? [-w * .48, w * .48] : [0]) { lean(.42, wide ? w * .84 : w * 1.5, .1, .36, 4, 5, m.linen, l - .27, z); lean(.27, .42, .07, .72, 4, 4, cover, l - .503, z); }
   frame = null;
 }
 function chair(cx, cy, face, mt = m.oak, seat = m.grey) { // face: direction the sitter looks
@@ -394,7 +394,7 @@ built(() => [...lampSpots, { x: X(1000), z: Z(400), y: 2.3, room: 3 }, { x: X(17
   const mesh = s.shade ? new T.Mesh(new T.CylinderGeometry(.1, .15, .2, 32, 1, true), bulb) : s.pend ? new T.Mesh(new T.CylinderGeometry(.06, .24, .2, 36, 1, true), bulb) : new T.Mesh(new T.CylinderGeometry(.17, .15, .08, 32), bulb);
   mesh.position.set(s.x, s.shade || s.pend ? s.y : 2.455, s.z); const g = new T.Group(); g.add(mesh);
   if (s.pend) { const w = new T.Mesh(new T.CylinderGeometry(.006, .006, H - s.y - .1), m.dark); w.position.set(s.x, (H + s.y + .1) / 2, s.z); g.add(w); }
-  const l = new T.PointLight(warm, 1, s.reach || 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend ? s.y - .08 : 2.3, s.z); l.visible = false; l.castShadow = true; l.shadow.mapSize.set(s.map || 1024, s.map || 1024); l.shadow.bias = -.0001; if (s.shade) l.shadow.radius = 3; l.shadow.normalBias = .014; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; scene.add(l);
+  const l = new T.PointLight(warm, 1, s.reach || 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend ? s.y - .08 : 2.3, s.z); l.visible = false; l.castShadow = true; l.shadow.mapSize.set(s.map || 1024, s.map || 1024); l.shadow.bias = -.0001; l.shadow.normalBias = .014; if (s.shade) l.shadow.radius = 2.5; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; scene.add(l);
   const it = { on: false, l, bulb, shade: s.shade, stays: s.stays, label: () => 'Turn light ' + (it.on ? 'off' : 'on'), act() { it.set(!it.on); }, set(v) { it.on = v; l.visible = v; l.intensity = s.power || (s.shade ? 7 : s.pend ? 9 : 13); bulb.emissiveIntensity = v ? 1.1 : 0; it.flip?.(v); shadowDirty = dirty = true; } };
   g.userData.it = it; g.userData.ceil = !s.shade; active.push(g); scene.add(g); lights.push(it);
 });
