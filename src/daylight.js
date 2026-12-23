@@ -1,10 +1,11 @@
 // How much daylight reaches each part of the house. It is worked out once from the windows and outside doors, on a grid seen from
 // above, and stored in a small texture: one channel for each way a wall can face. Every lit material reads it for its fill light.
 import * as T from 'three';
-import { PX, CX, CY, wx, wz } from './plan.js';
+import { PX, CX, CY, wx, wz, STAIR } from './plan.js';
 const CELL = .2, FINE = .1, PAD = .8, u = { dayMap: { value: null }, dayBox: { value: new T.Vector4() }, dayOn: { value: 0 }, dayY: { value: 0 } };
 export const daylight = (on, d) => { u.dayOn.value = on ? 1 : 0; if (d) { u.dayMap.value = d.map; u.dayBox.value.copy(d.box); u.dayY.value = d.y; } };
 
+const gl = v => v.toFixed(3);
 T.MeshStandardMaterial.prototype.onBeforeCompile = s => {
   Object.assign(s.uniforms, u);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;').replace('#include <project_vertex>', '#include <project_vertex>\nvSpot = (modelMatrix * vec4(transformed, 1.)).xyz;');
@@ -17,7 +18,9 @@ T.MeshStandardMaterial.prototype.onBeforeCompile = s => {
       float outside = step(max(max(abs(d.r - 1.), abs(d.g - 1.)), max(abs(d.b - 1.), abs(d.a - 1.))), .004); // outdoors is exactly 1
       float corner = 1. - (q.x + q.z) * (.13 * exp(-y * 5.) + .15 * exp(-(2.5 - y) * 3.5));
       reflectedLight.indirectDiffuse *= mix(vec3(1., .968, .915) * (side + q.y * all) * corner * .95, vec3(1.), outside);
-    }`);
+    }
+    // the stairwell down to the basement is a dim place: less light from the rooms around it, and less again further down
+    if (dayY > -1. && vSpot.x > ${gl(STAIR.x0 - .012)} && vSpot.x < ${gl(STAIR.x1 + .012)} && vSpot.z > ${gl((wz(1276) - CY) / PX - .012)} && vSpot.z < ${gl(STAIR.end)}) reflectedLight.indirectDiffuse *= mix(.16, .5, smoothstep(-1.6, 1.4, vSpot.y));`);
 };
 
 // in steps, so the basement can do it a little at a time
