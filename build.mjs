@@ -1,4 +1,4 @@
-// Bundles src/ into index.html, which works by itself, and basement.js, which index.html loads once you are inside the house.
+// Bundles src/ into index.html, which works by itself, and basement.js, which index.html loads once the house is on screen.
 // `npm run build:test` writes test.html instead, which exposes internals on window.T_.
 import { buildSync } from 'esbuild';
 import { createHash } from 'node:crypto';
