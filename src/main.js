@@ -480,7 +480,8 @@ function fetchLower() {
     const F = await build(), night = () => st.time === 'evening'; F.show(true, false, night());
     if (!night()) { const g = daylightSteps(lower.walls, F.rects.slice(0, F.solidWalls), [], -DROP, .34); let r; while (!(r = g.next()).done) await rest(); F.day = r.value; }
     const maps = new Set([F.dim.map, F.day?.map].filter(Boolean)); F.scene.traverse(o => { for (const k of ['map', 'emissiveMap']) if (o.material?.[k]) maps.add(o.material[k]); }); for (const t of maps) { await rest(); renderer.initTexture(t); }
-    await renderer.compileAsync(F.scene, cam); await rehearse(F);
+    if (hurry) await renderer.compileAsync(F.scene, cam); else { const seen = new Set(), some = []; F.scene.traverseVisible(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); some.push(o); } }); for (const o of some) { const had = renderer.info.programs.length; renderer.compile(o, cam, F.scene); if (renderer.info.programs.length > had) { await nextFrame(); await nextFrame(); } else await rest(); } await renderer.compileAsync(F.scene, cam); } // one new shader at a time
+    await rehearse(F);
     cellar = F; rects.splice(rects.indexOf(stairStop), 1); if (st.mode === 'walk') { if (!night()) F.day ??= buildDaylight(lower.walls, F.rects.slice(0, F.solidWalls), [], -DROP, .34); F.show(true, false, night()); blind.visible = false; dirty = true; } else apply();
   }).catch(e => { console.error(e); fetching = null; gaveUp = true; throw e; });
 }
