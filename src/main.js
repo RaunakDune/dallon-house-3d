@@ -226,15 +226,48 @@ function shelf(a, b, c, d, h, back, mt = m.oak, n = Math.max(1, Math.round(h / .
   }
 }
 // bed. head: side the pillows are on
-function bed(a, b, c, d, head, cover, wide) {
+// soft shapes for the beds. A pillow is two domed faces sharing one seam, with the corners pulled out a little
+function pillow(depth, width, thick, n = 4, k = 5) {
+  const pos = [], ix = [], id = [[], []], ease = v => Math.sin(v * Math.PI / 2);
+  for (const f of [0, 1]) for (let i = 0; i <= 2 * n; i++) for (let j = 0; j <= 2 * k; j++) {
+    const u = ease(i / n - 1), v = ease(j / k - 1), seam = i % (2 * n) === 0 || j % (2 * k) === 0, at = i * (2 * k + 1) + j; if (f && seam) { id[1][at] = id[0][at]; continue; }
+    id[f][at] = pos.length / 3; const h = thick * Math.sqrt((1 - u ** 4) * (1 - v ** 4)) * (f ? -.6 : 1);
+    pos.push(u * depth / 2 * (1 - .06 * (1 - v ** 4)), h, v * width / 2 * (1 - .035 * (1 - u ** 4)));
+  }
+  for (const f of [0, 1]) for (let i = 0; i < 2 * n; i++) for (let j = 0; j < 2 * k; j++) { const o = q => id[f][q], a = o(i * (2 * k + 1) + j), b = o((i + 1) * (2 * k + 1) + j), c = o((i + 1) * (2 * k + 1) + j + 1), d = o(i * (2 * k + 1) + j + 1); ix.push(...(f ? [a, b, c, a, c, d] : [a, c, b, a, d, c])); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+// Bedding laid over a mattress: x runs towards the pillows. xs lists [position, how far the cloth has dropped there].
+// Every layer follows the same folds, so a sheet, a duvet and a throw can lie on each other without cutting through
+function drape(xs, half, top, low, seed) {
+  const r = .06, zs = [], D = top - low; for (const s of [-1, 1]) { const e = [[half, D], [half + .004, D * .5]]; for (let i = 0; i <= 3; i++) { const t = i / 3 * Math.PI / 2; e.push([half - r + r * Math.cos(t), r - r * Math.sin(t)]); } if (s > 0) e.reverse(); zs.push(...e.map(([z, y]) => [z * s, y])); if (s < 0) for (let i = 1; i < 6; i++) zs.push([(half - r) * (i / 3 - 1), 0]); }
+  const pos = [], ix = [], N = zs.length; for (const [x, a] of xs) for (const [z, b] of zs) {
+    const flat = Math.max(0, 1 - (a + b) / .05), hang = Math.min(1, b / D), fold = .007 * Math.sin(6.5 * x + 3.1 * z + 1.3 * Math.sin(4 * z + seed) + seed) + .006 * Math.sin(-4.2 * x + 8.3 * z + seed * 2) + .003 * Math.sin(15 * x + 5 * z);
+    pos.push(x, Math.max(low, top - a - b + flat * (fold + .016 * (1 - (z / half) ** 2))), z - Math.sign(z) * hang * (.006 + .006 * Math.sin(11 * x + seed)));
+  }
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < N - 1; j++) { const a = i * N + j, b = a + N; ix.push(a, a + 1, b + 1, a, b + 1, b); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+function bed(a, b, c, d, head, cover, throwCloth, wide) {
   hit(a, b, c, d);
   const v = head[1] === 'y', L = v ? d - c : b - a, W = v ? b - a : d - c;
   frame = mat4(X((a + b) / 2), 0, Z((c + d) / 2), { '+x': 0, '+y': -Math.PI / 2, '-x': Math.PI, '-y': Math.PI / 2 }[head]);
-  const l = L / PX / 2, w = W / PX / 2, q = (x0, x1, z0, z1, y0, y1, mt, r = .03) => box(x0, x1, y0, y1, z0, z1, mt, r);
-  q(-l, l, -w, w, .1, .3, m.walnut, .01); q(l - .06, l, -w, w, 0, 1.0, m.walnut, .015); q(-l, -l + .05, -w, w, 0, .42, m.walnut, .01);
-  q(-l + .05, l - .06, -w + .03, w - .03, .28, .52, m.linen, .06); q(-l + .035, l - .62, -w + .005, w - .005, .3, .565, cover, .06); q(l - .78, l - .56, -w + .003, w - .003, .32, .585, m.linen, .05);
-  const n = wide ? 2 : 1, pw = wide ? w * .86 : w * 1.5;
-  for (let i = 0; i < n; i++) { const z = wide ? (i ? w * .47 : -w * .47) : 0; frame.multiply(mat4(0, 0, 0)); q(l - .5, l - .1, z - pw / 2, z + pw / 2, .52, .66, m.linen, .07); q(l - .56, l - .28, z - pw * .3, z + pw * .3, .58, .7, cover, .06); }
+  const l = L / PX / 2, w = W / PX / 2, q = (x0, x1, z0, z1, y0, y1, mt, r = 0) => box(x0, x1, y0, y1, z0, z1, mt, r);
+  // frame: rails, a footboard, and a headboard with posts and a cap
+  q(-l + .03, l - .05, -w, w, .12, .3, m.walnut); q(-l, -l + .04, -w, w, .08, .4, m.walnut); q(l - .045, l - .012, -w + .03, w - .03, .2, .93, m.walnut); q(l - .062, l, -w, w, .92, .97, m.walnut, .012);
+  for (const s of [-1, 1]) { const z = s * (w - .025); q(l - .055, l, z - .025, z + .025, 0, .93, m.walnut); q(-l, -l + .045, z - .025, z + .025, 0, .43, m.walnut); }
+  // bedding, from the bottom up
+  const half = w - .012, seed = a % 7, foot = -l + .045, open = l - .68, span = (x0, x1, n) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, 0]), edge = (x0, x1, n, t) => [[x0 - .012, t], [x0 - .006, t * .3], ...span(x0, x1, n), [x1 + .006, t * .3], [x1 + .012, t]];
+  const lay = (xs, top, mt, inset = 0) => place(drape(xs, half - inset, top, .29, seed), mt, 0, 0, 0);
+  lay([...span(open - .1, l - .12, 3), [l - .075, .012], [l - .055, .05]], .525, m.linen, .012);
+  lay([[foot, .27], [foot + .004, .12], [foot + .02, .035], [foot + .055, .006], ...span(foot + .1, open, 11), [open + .012, .008], [open + .018, .03]], .56, cover, .004);
+  lay(edge(open - .2, open + .025, 2, .014), .572, m.linen);
+  lay(edge(foot + .2, foot + .2 + (wide ? .5 : .4), 3, .014), .572, throwCloth);
+  // pillows lean on the headboard, and the cushions lean on them
+  for (const z of wide ? [-w * .48, w * .48] : [0]) {
+    place(pillow(.42, wide ? w * .84 : w * 1.5, .1).rotateZ(.36), m.linen, l - .27, .655, z);
+    place(pillow(.27, .42, .07, 4, 4).rotateZ(.72), cover, l - .455, .69, z);
+  }
   frame = null;
 }
 function chair(cx, cy, face, mt = m.oak, seat = m.grey) { // face: direction the sitter looks
@@ -257,15 +290,15 @@ const rug = (a, b, c, d, mt) => { B(a, b, c, d, .003, .018, mt, .006); };
 // Amy
 at('amyRug', () => { rug(135, 511, 309, 537, m.amyRug); });
 at('amyDesk', () => { desk(62, 446, 62, 197, [270, 108], [251, 380, 148, 181], [401, 148]); chair(330, 246, '-y'); });
-at('amyDrawers', () => drawers(70, 207, 320, 481, 1.0, '+x', 1, 4)); at('amyShelf', () => shelf(541, 615, 350, 600, 1.8, '+x')); at('amyBed', () => { bed(62, 295, 492, 850, '+y', m.amy); nightstand(312, 407, 755, 843, 0); });
+at('amyDrawers', () => drawers(70, 207, 320, 481, 1.0, '+x', 1, 4)); at('amyShelf', () => shelf(541, 615, 350, 600, 1.8, '+x')); at('amyBed', () => { bed(62, 295, 492, 850, '+y', m.amy, m.b5); nightstand(312, 407, 755, 843, 0); });
 // Victoria
 at('vicRug', () => { rug(1562, 2039, 298, 776, m.vicRug); });
 at('vicDesk', () => { desk(1388, 1767, 62, 197, [1589, 106], [1571, 1698, 146, 180], [1720, 147]); chair(1650, 244, '-y'); });
 at('vicShelf', () => { shelf(1820, 2126, 62, 130, .85, '-y', m.white); shelf(2052, 2126, 130, 308, .85, '+x', m.white); });
-at('vicDrawers', () => drawers(1388, 1515, 314, 639, 1.0, '+x', 2, 4, m.white)); at('vicBed', () => { nightstand(2023, 2117, 462, 558, 1); bed(1763, 2120, 575, 807, '+x', m.vic); });
+at('vicDrawers', () => drawers(1388, 1515, 314, 639, 1.0, '+x', 2, 4, m.white)); at('vicBed', () => { nightstand(2023, 2117, 462, 558, 1); bed(1763, 2120, 575, 807, '+x', m.vic, m.mc); });
 // Mark and Carol
 at('mcShelf', () => { shelf(62, 583, 1091, 1145, 1.9, '-y', m.walnut); });
-at('mcTV', () => drawers(62, 203, 1206, 1674, .55, '+x', 3, 2, m.walnut)); at('mcBed', () => bed(512, 895, 1277, 1625, '+x', m.mc, 1));
+at('mcTV', () => drawers(62, 203, 1206, 1674, .55, '+x', 3, 2, m.walnut)); at('mcBed', () => bed(512, 895, 1277, 1625, '+x', m.mc, m.grey, 1));
 at('mcBed', () => { hit(408, 512, 1361, 1542); B(408, 510, 1361, 1542, .1, .45, m.mc, .05); legs(408, 510, 1361, 1542, .12, m.walnut); });
 at('mcBed', () => nightstand(805, 891, 1636, 1720, 2)); at('mcDresser', () => drawers(275, 722, 1675, 1720, .75, '-y', 4, 3, m.walnut));
 // bathroom
@@ -361,7 +394,7 @@ built(() => [...lampSpots, { x: X(1000), z: Z(400), y: 2.3, room: 3 }, { x: X(17
   const mesh = s.shade ? new T.Mesh(new T.CylinderGeometry(.1, .15, .2, 32, 1, true), bulb) : s.pend ? new T.Mesh(new T.CylinderGeometry(.06, .24, .2, 36, 1, true), bulb) : new T.Mesh(new T.CylinderGeometry(.17, .15, .08, 32), bulb);
   mesh.position.set(s.x, s.shade || s.pend ? s.y : 2.455, s.z); const g = new T.Group(); g.add(mesh);
   if (s.pend) { const w = new T.Mesh(new T.CylinderGeometry(.006, .006, H - s.y - .1), m.dark); w.position.set(s.x, (H + s.y + .1) / 2, s.z); g.add(w); }
-  const l = new T.PointLight(warm, 1, s.reach || 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend ? s.y - .08 : 2.3, s.z); l.visible = false; l.castShadow = true; l.shadow.mapSize.set(s.map || 1024, s.map || 1024); l.shadow.bias = -.0001; l.shadow.normalBias = .014; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; scene.add(l);
+  const l = new T.PointLight(warm, 1, s.reach || 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend ? s.y - .08 : 2.3, s.z); l.visible = false; l.castShadow = true; l.shadow.mapSize.set(s.map || 1024, s.map || 1024); l.shadow.bias = -.0001; if (s.shade) l.shadow.radius = 3; l.shadow.normalBias = .014; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; scene.add(l);
   const it = { on: false, l, bulb, shade: s.shade, stays: s.stays, label: () => 'Turn light ' + (it.on ? 'off' : 'on'), act() { it.set(!it.on); }, set(v) { it.on = v; l.visible = v; l.intensity = s.power || (s.shade ? 7 : s.pend ? 9 : 13); bulb.emissiveIntensity = v ? 1.1 : 0; it.flip?.(v); shadowDirty = dirty = true; } };
   g.userData.it = it; g.userData.ceil = !s.shade; active.push(g); scene.add(g); lights.push(it);
 });
