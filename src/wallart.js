@@ -8,7 +8,7 @@ export const PICTURES = {
   wedding: [1536, 600, 256, 200], merit: [1792, 600, 256, 200], mvp: [1536, 800, 256, 200], bar: [1792, 800, 256, 200],
 };
 
-export function paintPictures(g) {
+export function paintPictures(g, toolsOnly) {
   let s = 90210; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
   const lin = (x0, y0, x1, y1, ...c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((k, i) => q.addColorStop(i / (c.length - 1), k)); return q; };
   const disc = (x, y, a, b = a, k) => { if (k) g.fillStyle = k; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
@@ -43,6 +43,7 @@ export function paintPictures(g) {
   const shore = (w, h) => { g.fillStyle = lin(0, 0, 0, h, '#a7cbe3', '#dcebf0'); g.fillRect(0, 0, w, h); g.fillStyle = lin(0, h * .42, 0, h * .66, '#4e89ad', '#8dbbcb'); g.fillRect(0, h * .42, w, h * .3); g.fillStyle = '#e0cda4'; g.fillRect(0, h * .66, w, h); };
   const studio = (w, h, a, b) => { const q = g.createRadialGradient(w / 2, h * .4, 10, w / 2, h * .4, w * .7); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, w, h); };
 
+  if (toolsOnly) return { rnd, rr, lin, disc, poly, text, person, park, shore, studio, MARK, CAROL, VIC, AMY, SKIN, BLONDE, DARK };
   // before Amy, and after
   hung('fam3', 'wood', (w, h) => { park(w, h); person(w * .33, h * .32, 17, { ...MARK, top: '#5f7a52', collar: '#e9e6dc' }); person(w * .66, h * .36, 16, { ...CAROL, top: '#8d3f4a' }); person(w * .5, h * .64, 14, { ...VIC, top: '#e8c04c' }); });
   hung('fam4', 'wood', (w, h) => { studio(w, h, '#93a3b4', '#4c5a69'); person(w * .24, h * .3, 17, { ...MARK, top: '#39434f', collar: '#f0eee8' }); person(w * .5, h * .33, 16, { ...CAROL, top: '#2f4a6b', collar: '#f5f3ee' }); person(w * .4, h * .57, 15.5, { ...VIC, top: '#f0ead8' }); person(w * .82, h * .58, 14.5, { ...AMY, top: '#7d8a80' }); });

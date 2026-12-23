@@ -39,8 +39,9 @@ function sheet() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
-export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
-  const art = M('#ffffff', { map: sheet(), side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), gold = M('#e3ae3a', { roughness: .32, metalness: .35 }), leather = m.walnut;
+// tools for putting parts of a painted sheet into a room, used on both floors
+export const pictureMaterial = (M, map) => M('#ffffff', { map, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+export function pictureTools(C, SW, SH, art, raw) {
   const uv = (n, a, b) => { const [x, y, w, h] = C[n]; return [(x + 2 + a * (w - 4)) / SW, 1 - (y + 2 + b * (h - 4)) / SH]; };
   const mesh = (pos, uvs, idx) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); raw(g, art); };
   // a flat picture: centre, half width vector, half height vector (pointing up the page)
@@ -49,7 +50,6 @@ export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
   const lay = (n, px, py, y, w, h, a = 0) => { const s = Math.sin(a), k = Math.cos(a); pic(n, [X(px), y, Z(py)], [k * w / 2, 0, -s * w / 2], [-s * h / 2, 0, -k * h / 2]); };
   // hanging cloth: [height, half width] rows, against a wall. o: point on the wall, r: along the wall, out: into the room
   const cloth = (n, o, r, out, rows, depth, ripple, cols = 10) => { const p = [], q = [], id = [], y0 = rows[0][0], y1 = rows.at(-1)[0]; let wide = 0; rows.forEach(e => wide = Math.max(wide, e[1])); rows.forEach(([y, w, sh = 0], j) => { const t = (y0 - y) / (y0 - y1); for (let i = 0; i <= cols; i++) { const a = i / cols * 2 - 1, d = .012 + depth * Math.sqrt(Math.max(0, 1 - a * a)) * (.55 + .45 * t) + ripple * t * Math.cos(a * 11 + j * .25) * (1 - a * a * .6), s = sh + a * w; p.push(o[0] + r[0] * s + out[0] * d, y, o[2] + r[2] * s + out[2] * d); q.push(...uv(n, .5 + a * w / wide / 2, t)); } if (j) for (let i = 0; i < cols; i++) { const k = (j - 1) * (cols + 1) + i; id.push(k, k + cols + 1, k + 1, k + 1, k + cols + 1, k + cols + 2); } }); mesh(p, q, id); };
-  const book = (n, px, py, y, w, h, th, a, spine) => { const g = new T.BoxGeometry(w, th, h); g.rotateY(a); g.translate(X(px), y + th / 2, Z(py)); up.put(g, spine); if (n) lay(n, px, py, y + th + .0008, w, h, a); return y + th; };
   // a framed picture: the front, plus four thin edges in the frame's own colour. dir 'x' means the wall runs along the other axis
   const hang = (n, dir, at, sign, along, y, w, h, d = .03) => {
     const N = dir === 'x' ? [sign, 0, 0] : [0, 0, sign], r = [N[2], 0, -N[0]], o = dir === 'x' ? [X(at), y, Z(along)] : [X(along), y, Z(at)], P = (a, b, c) => [o[0] + r[0] * a * w / 2 + N[0] * c, y + b * h / 2, o[2] + r[2] * a * w / 2 + N[2] * c], q = uv(n, .012, .5), pos = [], uvs = [], id = [];
@@ -57,6 +57,12 @@ export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
     face([P(-1, -1, d), P(1, -1, d), P(1, 1, d), P(-1, 1, d)], [uv(n, 0, 1), uv(n, 1, 1), uv(n, 1, 0), uv(n, 0, 0)]);
     face([P(1, -1, d), P(1, -1, 0), P(1, 1, 0), P(1, 1, d)]); face([P(-1, -1, 0), P(-1, -1, d), P(-1, 1, d), P(-1, 1, 0)]); face([P(-1, 1, d), P(1, 1, d), P(1, 1, 0), P(-1, 1, 0)]); face([P(-1, -1, 0), P(1, -1, 0), P(1, -1, d), P(-1, -1, d)]); mesh(pos, uvs, id);
   };
+  return { uv, mesh, pic, lay, cloth, hang };
+}
+
+export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
+  const art = pictureMaterial(M, sheet()), tools = pictureTools(C, SW, SH, art, raw), { uv, mesh, pic, lay, cloth, hang } = tools, gold = M('#e3ae3a', { roughness: .32, metalness: .35 }), leather = m.walnut;
+  const book = (n, px, py, y, w, h, th, a, spine) => { const g = new T.BoxGeometry(w, th, h); g.rotateY(a); g.translate(X(px), y + th / 2, Z(py)); up.put(g, spine); if (n) lay(n, px, py, y + th + .0008, w, h, a); return y + th; };
   const lamp = (dir, at, sign, along, y, w) => { const q = w * PX / 2, a = Math.min(at + sign * 8, at + sign * 16), b = Math.max(at + sign * 8, at + sign * 16), s0 = Math.min(at, at + sign * 10), s1 = Math.max(at, at + sign * 10); dir === 'x' ? (B(a, b, along - q, along + q, y, y + .025, gold, 0), B(s0, s1, along - 2, along + 2, y + .008, y + .02, gold, 0)) : (B(along - q, along + q, a, b, y, y + .025, gold, 0), B(along - 2, along + 2, s0, s1, y + .008, y + .02, gold, 0)); };
   up(() => hangPictures(hang, lamp));
   const T0 = .74; // desk top
@@ -89,4 +95,5 @@ export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
   /* Carol brings her work home. Mark's side stays bare. */
   at('mcBed', () => { const y = .45, a = [434, 484, 1402, 1482]; B(...a, y, y + .1, leather, .012); B(433.2, 484.8, 1401.2, 1482.8, y + .05, y + .055, m.dark, 0); B(424, 428, 1428, 1456, y + .042, y + .062, m.dark, .004); for (const q of [1428, 1452]) B(427, 434, q, q + 4, y + .044, y + .06, m.dark, 0); for (const q of [1411, 1467]) B(431, 434.5, q, q + 7, y + .036, y + .07, gold, 0); lay('folder', 456, 1512, y + .004, .22, .3, .3); });
   at('mcDresser', () => { let h = .75; for (let i = 0; i < 6; i++) { B(640 - (i % 3) * 3, 688 - (i % 2) * 4, 1677, 1717, h, h + .018, i % 2 ? m.b5 : m.arm, 0); h += .019; } lay('folder', 663, 1697, h + .001, .24, .2, .05); h = .75; for (let i = 0; i < 3; i++) { B(566, 612 - i * 3, 1679, 1716, h, h + .02, [m.b5, m.arm, m.b5][i], 0); h += .021; } lay('paper', 588, 1697, h + .001, .2, .19, 0); });
+  return tools;
 }
