@@ -20,7 +20,9 @@ T.MeshStandardMaterial.prototype.onBeforeCompile = s => {
     }`);
 };
 
-export function buildDaylight(walls, solid, diag, floor = 0, dark = .2) {
+// in steps, so the basement can do it a little at a time
+export const buildDaylight = (...a) => { const g = daylightSteps(...a); let r; do r = g.next(); while (!r.done); return r.value; };
+export function* daylightSteps(walls, solid, diag, floor = 0, dark = .2) {
   const x0 = (wx(13) - CX) / PX - PAD, z0 = (wz(13) - CY) / PX - PAD, w = (wx(2163) - wx(13)) / PX + PAD * 2, h = (wz(2581) - wz(13)) / PX + PAD * 2, NX = Math.ceil(w / CELL), NZ = Math.ceil(h / CELL), FX = Math.ceil(w / FINE) + 2, FZ = Math.ceil(h / FINE) + 2;
   const m = p => (p - CX) / PX, n = p => (p - CY) / PX, block = new Uint8Array(FX * FZ), lamps = [];
   for (const [a, b, c, d] of solid) for (let j = 0; j < FZ; j++) for (let i = 0; i < FX; i++) { const x = x0 + (i + .5) * FINE, z = z0 + (j + .5) * FINE; if (x > m(a) - .03 && x < m(b) + .03 && z > n(c) - .03 && z < n(d) + .03) block[j * FX + i] = 1; }
@@ -32,19 +34,29 @@ export function buildDaylight(walls, solid, diag, floor = 0, dark = .2) {
   }
   const free = (x, z) => !block[Math.floor((z - z0) / FINE) * FX + Math.floor((x - x0) / FINE)], N = NX * NZ, E = new Float32Array(N * 4), kind = new Uint8Array(N); // 0 outside, 1 room, 2 wall
   const ix = [m(wx(62)), m(wx(2126)), n(wz(62)), n(wz(2549))];
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+  for (let j = 0; j < NZ; j++) { yield; for (let i = 0; i < NX; i++) {
     const k = j * NX + i, x = x0 + (i + .5) * CELL, z = z0 + (j + .5) * CELL; if (x < ix[0] - .14 || x > ix[1] + .14 || z < ix[2] - .14 || z > ix[3] + .14) continue;
     if (x < ix[0] || x > ix[1] || z < ix[2] || z > ix[3] || !free(x, z)) { kind[k] = 2; continue; } kind[k] = 1;
     for (const l of lamps) { const dx = l.x - x, dz = l.z - z, r = Math.hypot(dx, dz) || .01, face = -(dx * l.nx + dz * l.nz) / r; if (face <= 0) continue; let ok = true; for (let t = .1; t < r; t += .08) if (!free(x + dx / r * t, z + dz / r * t)) { ok = false; break; } if (!ok) continue;
       const e = face * l.size / (r * r + .35); E[k * 4] += e * Math.max(0, dx / r); E[k * 4 + 1] += e * Math.max(0, -dx / r); E[k * 4 + 2] += e * Math.max(0, dz / r); E[k * 4 + 3] += e * Math.max(0, -dz / r); }
-  }
+  } }
   // light bounced around the rooms and through the doorways
   let a = new Float32Array(N), b = new Float32Array(N); const src = a.map((_, k) => E[k * 4] + E[k * 4 + 1] + E[k * 4 + 2] + E[k * 4 + 3]);
-  for (let t = 0; t < 260; t++) { for (let k = 0; k < N; k++) if (kind[k] === 1) { let s = 0; for (const o of [k - 1, k + 1, k - NX, k + NX]) s += kind[o] === 1 ? a[o] : a[k]; b[k] = src[k] * .006 + s * .25 * .994; } [a, b] = [b, a]; }
+  for (let t = 0; t < 260; t++) { if (t % 12 === 0) yield; for (let k = 0; k < N; k++) if (kind[k] === 1) { let s = 0; for (const o of [k - 1, k + 1, k - NX, k + NX]) s += kind[o] === 1 ? a[o] : a[k]; b[k] = src[k] * .006 + s * .25 * .994; } [a, b] = [b, a]; }
   const px = new Uint8Array(N * 4), val = new Float32Array(N * 4);
   for (let k = 0; k < N * 4; k++) { const q = k >> 2; val[k] = kind[q] ? dark + (.98 - dark) * (1 - Math.exp(-(E[k] * 1.15 + a[q] * .8))) : 1; }
   for (let k = 0; k < N; k++) if (kind[k] === 2) for (let c = 0; c < 4; c++) { let s = 0, t = 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const o = k + y * NX + x; if (kind[o] === 1) { s += val[o * 4 + c]; t++; } } val[k * 4 + c] = t ? s / t : .5; }
   for (let k = 0; k < N * 4; k++) px[k] = Math.round(val[k] / 1.25 * 255);
   const map = new T.DataTexture(px, NX, NZ); map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
   return { map, val, NX, NZ, y: floor, box: new T.Vector4(x0, z0, NX * CELL, NZ * CELL) };
+}
+
+// The same kind of map for rooms without windows: pools of light around the lamps and dim corners further off.
+// zones: [left, right, back, front, how light it is away from the lamps, then lamps as [x, z, strength, reach]...]
+export function dimMap(zones, floor) {
+  const x0 = (wx(13) - CX) / PX - PAD, z0 = (wz(13) - CY) / PX - PAD, w = (wx(2163) - wx(13)) / PX + PAD * 2, h = (wz(2581) - wz(13)) / PX + PAD * 2, NX = Math.ceil(w / CELL), NZ = Math.ceil(h / CELL), px = new Uint8Array(NX * NZ * 4);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = x0 + (i + .5) * CELL, z = z0 + (j + .5) * CELL; let best = null, near = 9;
+    for (const q of zones) { const d = Math.hypot(Math.max(q[0] - x, 0, x - q[1]), Math.max(q[2] - z, 0, z - q[3])); if (d < near) { near = d; best = q; } }
+    let v = best[4]; for (const [a, b, k, r] of best.slice(5)) v += k * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (r * r)); px.fill(Math.round(Math.min(.98, v) / 1.25 * 255), (j * NX + i) * 4, (j * NX + i) * 4 + 4); }
+  const map = new T.DataTexture(px, NX, NZ); map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true; return { map, y: floor, box: new T.Vector4(x0, z0, NX * CELL, NZ * CELL) };
 }

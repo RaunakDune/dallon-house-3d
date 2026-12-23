@@ -6,7 +6,7 @@ The rooms, doors, windows and furniture are measured from [Wildbow's floorplan](
 
 ## Running it
 
-Open `index.html` in a browser. It works offline. Keep `basement.js` in the same folder: the page loads it when you come near the basement stairs. Without it the house still works, but the stairs stop at the top step.
+Open `index.html` in a browser. It works offline. Keep `basement.js` in the same folder: the page loads it in the background once you are inside the house. Without it the house still works, but the stairs stop at the top step.
 
 ## Controls
 
@@ -24,7 +24,7 @@ In the overview, drag to turn the house, scroll to zoom, and click a room name t
 
 The floorplan has no scale, so the model assumes interior doors about 32 inches wide. The rooms are then built 10% larger, at Wildbow's suggestion, while the furniture stays its real size, so there is more space to walk around it. That makes the house about 41 by 49 feet. Colours, materials, ceiling height, the exterior and the family's belongings are not on the plan. The garage at the back of the driveway, the small yard and the close neighbour on the left come from Wildbow's comments on the plan. The kitchen counter by the back door is one cabinet door shorter than drawn, which he suggested to make the way in less tight. The living room has one picture window over each couch in place of the five smaller windows drawn, and the main bedroom has a window that the plan does not show, which Wildbow agreed it should have. 
 
-The plan does not show the basement either. Its rooms come from Wildbow's comments: about half rec room, a quarter laundry, a tenth bathroom with a corner shower, and a spare room for guests. The ping pong table, the old CRT TV, the old couches and the bins of toys are his too, and so is the dim light. Where the walls stand and everything else down there is a guess. The stairs are steeper than normal so that they fit the space on the plan, and their headroom runs up behind the closed bottom shelf of the living room bookcase.
+The plan does not show the basement either. Its rooms come from Wildbow's comments: about half rec room, a quarter laundry, a small bathroom with a corner shower, and a spare room for guests. The bathroom is smaller than the tenth of the floor he gave it, and that space is used for storage. The ping pong table, the old CRT TV, the old couches and the bins of toys are his too, and so is the dim light. Where the walls stand and everything else down there is a guess, including the moving boxes and the furniture under dust sheets. The stairs are steeper than normal so that they fit the space on the plan, and their headroom runs up behind the closed bottom shelf of the living room bookcase.
 
 The Bay, the city skyline and the hills are placed from [a map of Brockton Bay by u/androgyny_domine](https://www.reddit.com/r/Parahumans/comments/1qqm0l7/version_2_canoncompliant_brockton_bay_map/), as seen from near Arcadia. The house faces west in the model, which is a guess.
 

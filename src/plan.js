@@ -94,25 +94,27 @@ const hang = q => ({ ...q, h: xy(q.h), l: q.l * SCALE }), room = q => ({ ...q, p
 export const doors = drawnDoors.map(hang);
 export const rooms = drawnRooms.map(room);
 
-// The basement, from Wildbow's comments: half rec room, a quarter laundry, a tenth bathroom and a spare room for guests.
+// The basement, from Wildbow's comments: half rec room, a quarter laundry, a spare room for guests and a small bathroom.
+// The bathroom is smaller than the tenth he gave it, and the space that leaves is for storage.
 // Same drawing coordinates as upstairs. The last entry of a wall gives the finish of a side: p panelling, c concrete, n nothing to see
 export const DROP = 2.4, STAIR = { x0: (wx(942) - CX) / PX, x1: (wx(1093) - CX) / PX, z0: (wz(1466) - CY) / PX, n: 12, tread: .2, end: 2.98 }; // metres. end: where the stair walls stop
 const ZE = STAIR.end * PX / SCALE + CY, P = { '+z': 'p' }, small = (a, b) => ({ a, b, t: 'w', small: 1 });
 const drawnLower = [
   [13,1103,13,62,'x',[small(470,630)],['-z','-x']], [1103,2163,13,62,'x',[small(1560,1720)],['-z','+x'],{ '+z':'c' }],
-  [13,62,62,1300,'z',[],['-x']], [13,62,1300,2549,'z',[],['-x'],{ '+x':'p' }],
+  [13,62,62,808,'z',[],['-x']], [13,62,808,1300,'z',[],['-x'],{ '+x':'c' }], [13,62,1300,2549,'z',[],['-x'],{ '+x':'p' }],
   [2126,2163,62,1300,'z',[],['+x'],{ '-x':'c' }], [2126,2163,1300,2549,'z',[small(1590,1750),small(2110,2270)],['+x'],{ '-x':'p' }],
   [13,2163,2549,2581,'x',[small(1175,1335)],['+z','-x','+x'],{ '-z':'p' }],
-  [62,1103,1290,1310,'x',[d(743,895)],[],P], [1103,2126,1290,1310,'x',[d(1567,1720)],[],{ ...P, '-z':'c' }],
-  [1093,1113,62,1290,'z',[d(555,707)],[],{ '+x':'c' }], [62,1093,798,818,'x',[]],
+  [62,715,1290,1310,'x',[d(242,518)],[],{ ...P, '-z':'c' }], [715,1103,1290,1310,'x',[d(743,895)],[],P], [1103,2126,1290,1310,'x',[d(1567,1720)],[],{ ...P, '-z':'c' }],
+  [1093,1113,62,1290,'z',[d(555,707)],[],{ '+x':'c' }], [62,1093,798,818,'x',[],[],{ '+z':'c' }], [705,725,975,1290,'z',[],[],{ '-x':'c' }], [705,1093,975,995,'x',[],[],{ '-z':'c' }],
   [1093,1113,1310,ZE,'z',[],[],{ '+x':'p','-x':'n','+z':'p' }], [922,942,1310,ZE,'z',[],[],{ '-x':'p','+x':'n','+z':'p' }],
 ];
-const drawnLowerDoors = [ { n:'door', h:[745,1300], c:[1,0], o:[0,-1], l:148 }, { n:'door', h:[1569,1300], c:[1,0], o:[0,-1], l:149 }, { n:'door', h:[1103,557], c:[0,1], o:[-1,0], l:148 } ];
+const drawnLowerDoors = [ { n:'door', h:[893,1300], c:[-1,0], o:[0,1], l:148 }, { n:'door', h:[1569,1300], c:[1,0], o:[0,-1], l:149 }, { n:'door', h:[1103,557], c:[0,1], o:[-1,0], l:148 } ];
 const drawnLowerRooms = [
   { n:'Basement stairs', p:r(942,1093,1290,ZE), hide:1 },
   { n:'Rec room', p:r(62,2126,1300,2549), at:[1590,2130], s:[1160,1990], v:[300,2230] },
   { n:'Laundry room', p:r(1103,2126,62,1300), at:[1620,800], s:[1500,1130], v:[1880,420] },
-  { n:'Basement bathroom', p:r(62,1103,808,1300), at:[560,1060], s:[660,1210], v:[430,860] },
+  { n:'Basement bathroom', p:r(715,1103,985,1300), at:[905,1140], s:[1045,1255], v:[800,1010] },
+  { n:'Storage', p:r(62,1103,808,1300), at:[380,1060], s:[400,1262], v:[330,860] },
   { n:'Spare room', p:r(62,1103,62,808), at:[640,420], s:[850,640], v:[250,240] },
 ];
 export const lower = { walls: drawnLower.map(place), doors: drawnLowerDoors.map(hang), rooms: drawnLowerRooms.map(q => ({ ...room(q), f: 1 })) };
