@@ -52,7 +52,7 @@ const shingle = (g, s) => {
 const M = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .85, metalness: 0, ...o });
 const TX = (map, o = {}) => M('#ffffff', { map, ...o });
 const m = {
-  paint: M('#f0eeea'), top: M('#33363a'), siding: TX(tex(512, 1.1, siding)), trim: M('#fbfbf9', { roughness: .6 }),
+  paint: M('#fff', { vertexColors: true }), top: M('#33363a'), siding: TX(tex(512, 1.1, siding)), trim: M('#fbfbf9', { roughness: .6 }),
   glassTop: M('#9fd3e6'), glass: new T.MeshStandardMaterial({ color: '#bfe3ee', transparent: true, opacity: .2, roughness: .05, depthWrite: false }),
   wood: TX(tex(1024, 1.6, planks(['#b98d62', '#b18559', '#c0966b', '#ab7f55'], 12, 'rgba(70,40,20,.55)')), { roughness: .6 }),
   amyFloor: TX(tex(256, .7, speck('#b4b3ab', .16, 9000))), vicFloor: TX(tex(256, .7, speck('#cbc6bd', .14, 9000))), mcFloor: TX(tex(256, .7, speck('#a3a9b0', .16, 9000))),
@@ -71,6 +71,14 @@ const m = {
 m.paint.shadowSide = m.siding.shadowSide = T.DoubleSide; // stops light leaking through wall corners
 
 /* ---------- static geometry, merged by material ---------- */
+// Wall paint is a single material, and every face carries its own colour. The hall colour runs through all the corridors and closets, the
+// stairs, and the living room, which is open to the hallway
+const tint = hex => ({ tint: new T.Color(hex) }), WHITE = tint('#f0eeea'), HALLWAYS = tint('#e1d7c6'), COATS = {
+  "Amy's room": tint('#dccfc7'), "Victoria's room": tint('#c5ced5'), "Mark & Carol's room": tint('#cacebf'), Bathroom: tint('#ccd5d1'), Kitchen: tint('#e7dfcd'), 'Dining room': tint('#d6c8ab'),
+  'Spare room': tint('#d3cbc0'), 'Basement bathroom': tint('#d3d8d8') };
+function coat(x, y, list) { // the colour of the room at a point on the plan
+  for (const r of list) { const p = r.p; let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; if (c) return COATS[r.n] || HALLWAYS; }
+}
 const scene = new T.Scene(), sets = {};
 let cur = 'house';
 function put(geo, mat, mx) {
@@ -83,6 +91,8 @@ function put(geo, mat, mx) {
   }
   g.setAttribute('uv', new T.BufferAttribute(uv, 2));
   for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+  const own = mat.tint; if (own) mat = m.paint;
+  if (mat === m.paint) { const { r, g: gr, b } = (own || WHITE.tint), c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { c[i * 3] = r; c[i * 3 + 1] = gr; c[i * 3 + 2] = b; } g.setAttribute('color', new T.BufferAttribute(c, 3)); }
   const s = sets[cur] ??= new Map(); if (!s.has(mat)) s.set(mat, []); s.get(mat).push(g);
 }
 const mat4 = (x, y, z, ry = 0) => new T.Matrix4().makeRotationY(ry).setPosition(x, y, z);
@@ -107,8 +117,14 @@ const rects = [], segs = []; let solids = rects; // things you bump into, in pla
 const UP = { h: H, head: HEAD, out: m.siding };
 function buildWall([x0, x1, y0, y1, dir, ops, out = [], look = {}], low, solid, V = UP) {
   const h = low ? LOW : V.h, f = { all: m.paint, '+y': m.top }; out.forEach(s => f[s] = V.out); for (const [s, k] of Object.entries(look)) f[s] = V[k];
-  const along = dir === 'x', a0 = along ? x0 : y0, a1 = along ? x1 : y1;
-  const seg = (a, b, lo, hi, f1 = f) => { const ff = { ...f1 }, neg = along ? '-x' : '-z', pos = along ? '+x' : '+z'; const buried = !along && out.length; if (a !== a0) delete ff[neg]; else { a -= 1.5; if (buried) ff[neg] = 'none'; } if (b !== a1) delete ff[pos]; else { b += 1.5; if (buried) ff[pos] = 'none'; } return along ? sides(X(a), X(b), lo, hi, Z(y0), Z(y1), ff) : sides(X(x0), X(x1), lo, hi, Z(a), Z(b), ff); };
+  const list = V === UP ? rooms : lower.rooms, along = dir === 'x', a0 = along ? x0 : y0, a1 = along ? x1 : y1;
+  const seg = (a, b, lo, hi, f1 = f) => { const ff = { ...f1 }, neg = along ? '-x' : '-z', pos = along ? '+x' : '+z'; const buried = !along && out.length; if (a !== a0) delete ff[neg]; else { a -= 1.5; if (buried) ff[neg] = 'none'; } if (b !== a1) delete ff[pos]; else { b += 1.5; if (buried) ff[pos] = 'none'; }
+    // paint each long side in the colour of the room it faces. The sides of the openings stay white, like the trim
+    for (const s of [-1, 1]) { const k = (s > 0 ? '+' : '-') + (along ? 'z' : 'x'); if ((ff[k] || ff.all) !== m.paint) continue; const at = along ? s > 0 ? y1 : y0 : s > 0 ? x1 : x0, o = at + s * 12, cuts = [a, ...new Set(list.flatMap(r => r.p.map(q => q[along ? 0 : 1])).filter(q => q > a && q < b).sort((q, r) => q - r)), b];
+      let from = a, was; const lay = (to, c) => { const w = (to - from) / PX, mid = (from + to) / 2; put(new T.PlaneGeometry(w, hi - lo), c, mat4(X(along ? mid : at), (lo + hi) / 2, Z(along ? at : mid), along ? s > 0 ? 0 : Math.PI : s * Math.PI / 2)); };
+      for (let i = 1; i < cuts.length; i++) { const mid = (cuts[i - 1] + cuts[i]) / 2, c = (along ? coat(mid, o, list) : coat(o, mid, list)) || was || HALLWAYS; if (was && c !== was) { lay(cuts[i - 1], was); from = cuts[i - 1]; } was = c; } lay(b, was); ff[k] = 'none'; }
+    for (const [k, end, s] of [[neg, a0, -1], [pos, a1, 1]]) if (ff[k] === undefined && (s < 0 ? a < a0 : b > a1)) ff[k] = (along ? coat(end + s * 12, (y0 + y1) / 2, list) : coat((x0 + x1) / 2, end + s * 12, list)) || HALLWAYS;
+    return along ? sides(X(a), X(b), lo, hi, Z(y0), Z(y1), ff) : sides(X(x0), X(x1), lo, hi, Z(a), Z(b), ff); };
   const lay = (a, b) => solid && solids.push(along ? [a, b, y0, y1] : [x0, x1, a, b]);
   let c = a0;
   for (const o of ops) {
@@ -132,7 +148,7 @@ function buildWall([x0, x1, y0, y1, dir, ops, out = [], look = {}], low, solid, 
   if (c < a1) { seg(c, a1, 0, h); lay(c, a1); }
 }
 function buildDiag(low, solid) {
-  const [ax, ay] = diag.a, [bx, by] = diag.b, L = Math.hypot(bx - ax, by - ay) / PX, th = .074, h = low ? LOW : H, f = { all: m.paint, '+y': m.top };
+  const [ax, ay] = diag.a, [bx, by] = diag.b, L = Math.hypot(bx - ax, by - ay) / PX, th = .074, h = low ? LOW : H, f = { all: m.paint, '+y': m.top, '+z': HALLWAYS, '-z': COATS["Amy's room"] };
   frame = mat4(X(ax), 0, Z(ay), Math.atan2(-(by - ay), bx - ax));
   sides(0, L * diag.d0, 0, h, -th, th, f); sides(L * diag.d1, L, 0, h, -th, th, f);
   if (!low) sides(L * diag.d0, L * diag.d1, HEAD, h, -th, th, { ...f, '-y': m.trim });
@@ -165,8 +181,8 @@ const facing = (w, h, x, y, z, mt, rx, ry = 0) => put(new T.PlaneGeometry(w, h),
 const flight = (from, to, y = 0) => { const { x0, x1, z0, n, tread } = STAIR, rise = DROP / n; for (let i = from; i < to; i++) { const t = y - rise * (i + 1), z = z0 + i * tread; box(x0, x1, t - .23, t - .035, z, z + tread, m.trim); box(x0, x1, t - .035, t, z - .022, z + tread, m.oak); } };
 { const { x0, x1, z0, end, edge } = STAIR, q = Math.PI / 2, w = x1 - x0, cx = (x0 + x1) / 2, zw = Z(wz(1720)), zs = 2.945;
   flight(0, 10); box(x0, x1, -.2, -.003, z0 - .04, z0, m.trim);
-  for (const [x, r] of [[x0, q], [x1, -q]]) { facing(edge - z0 + .06, DROP, x, -DROP / 2, (edge + z0 - .06) / 2, m.paint, 0, r); facing(zs - zw, SOFFIT, x, SOFFIT / 2, (zs + zw) / 2, m.paint, 0, r); }
-  facing(w, zs - Z(wz(1747)), cx, SOFFIT, (zs + Z(wz(1747))) / 2, m.paint, q); facing(w, SOFFIT - SLAB, cx, (SOFFIT + SLAB) / 2, zs, m.paint, 0, 2 * q); facing(w, end - zs, cx, SLAB, (end + zs) / 2, m.paint, q);
+  for (const [x, r] of [[x0, q], [x1, -q]]) { facing(edge - z0 + .06, DROP, x, -DROP / 2, (edge + z0 - .06) / 2, HALLWAYS, 0, r); facing(zs - zw, SOFFIT, x, SOFFIT / 2, (zs + zw) / 2, HALLWAYS, 0, r); }
+  facing(w, zs - Z(wz(1747)), cx, SOFFIT, (zs + Z(wz(1747))) / 2, HALLWAYS, q); facing(w, SOFFIT - SLAB, cx, (SOFFIT + SLAB) / 2, zs, HALLWAYS, 0, 2 * q); facing(w, end - zs, cx, SLAB, (end + zs) / 2, HALLWAYS, q);
   put(new T.CylinderGeometry(.021, .021, 2.86, 10), m.oak, new T.Matrix4().makeRotationX(q * 1.5).setPosition(x0 + .07, -.09, 1.95)); for (const z of [1.05, 1.95, 2.8]) box(x0, x0 + .06, .855 - (z - 1), .88 - (z - 1), z - .012, z + .012, m.dark); }
 // a kerb and a grate in the yard over each basement window
 for (const [a, b, c, d, dir, ops, out] of lower.walls) for (const o of ops) if (o.small) { const s = out.find(q => q[1] === (dir === 'x' ? 'z' : 'x')), k = (o.a + o.b) / 2, side = s[0] === '+' ? 1 : -1, x = dir === 'x' ? X(k) : X(side > 0 ? b : a), z = dir === 'x' ? Z(side > 0 ? d : c) : Z(k), ry = dir === 'x' ? side > 0 ? 0 : Math.PI : side * Math.PI / 2;
