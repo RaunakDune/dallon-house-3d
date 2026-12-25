@@ -13,7 +13,7 @@ Open `index.html` in a browser. It works offline. Keep `basement.js` in the same
 | Action | Input |
 | --- | --- |
 | Look around | Click the view, then move the mouse |
-| Walk | WASD (hold Shift to go faster) |
+| Walk | WASD (hold Shift to sprint) |
 | Crouch, or stand up again | C |
 | Use a door, light, TV, the curtains or the fridge | Point the centre dot at it, then click or press E |
 | Free the mouse | Esc |

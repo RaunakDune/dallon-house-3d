@@ -554,7 +554,7 @@ const crouchButton = $('#crouch'); crouchButton.addEventListener('click', crouch
 function crouch() { me.low = !me.low; crouchButton.textContent = me.low ? 'Stand up' : 'Crouch'; dirty = true; }
 function hint() {
   const touch = !matchMedia('(any-pointer:fine)').matches;
-  crouchButton.hidden = !touch; $('#note').textContent = touch ? 'Drag to look, tap the ground to walk' : locked() ? 'C to crouch, Esc to regain mouse control' : !canLock || lockFailed ? 'Move the mouse to look, WASD to walk, C to crouch' : 'Click to look around, WASD to walk, C to crouch';
+  crouchButton.hidden = !touch; $('#note').textContent = (touch ? 'Drag to look, tap the ground to walk' : locked() ? 'Shift to sprint, C to crouch, Esc to regain mouse control' : !canLock || lockFailed ? 'Move the mouse to look, WASD to walk, Shift to sprint, C to crouch' : 'Click to look around, WASD to walk, Shift to sprint, C to crouch').replace(/(\w+) to (walk|sprint|crouch)/g, '$1\u00a0to\u00a0$2');
 }
 function overview() {
   if (document.pointerLockElement) document.exitPointerLock();
