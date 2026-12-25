@@ -448,11 +448,14 @@ function makeLamp(s, F) {
   if (s.bare) { const w = new T.Mesh(new T.CylinderGeometry(.018, .018, .06, 10), m.dark), c = new T.Mesh(new T.CylinderGeometry(.0025, .0025, .42, 5), m.b5), reach = new T.Mesh(new T.BoxGeometry(.2, .6, .2), M('#fff', { colorWrite: false, depthWrite: false })); w.position.set(s.x, s.y + .065, s.z); c.position.set(s.x + .03, s.y - .2, s.z); reach.position.set(s.x, s.y - .15, s.z); g.add(w, c, reach); }
   if (s.pend || s.bare) { const w = new T.Mesh(new T.CylinderGeometry(.006, .006, F.top - s.y - .1), m.dark); w.position.set(s.x, (F.top + s.y + .1) / 2, s.z); g.add(w); }
   g.children.forEach(o => o.receiveShadow = true); // or lamps in other rooms light them through the walls
-  const l = new T.PointLight(s.tint || warm, 1, s.reach || 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend || s.tube || s.bare ? s.y - .08 : F.top - .2, s.z); l.visible = false; l.castShadow = true; l.shadow.mapSize.set(s.map || 1024, s.map || 1024); l.shadow.bias = -.0001; l.shadow.normalBias = .014; if (s.shade || s.soft) l.shadow.radius = s.soft || 2.5; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; F.root.add(l);
-  const it = { on: false, l, bulb, shade: s.shade, stays: s.stays, room: s.room, label: () => 'Turn light ' + (it.on ? 'off' : 'on'), act() { it.set(!it.on); }, set(v) { it.on = v; l.visible = v || F !== HOUSE; l.intensity = v || F === HOUSE ? s.power || (s.shade ? 7 : s.pend ? 9 : 13) : 0; /* basement lamps stay in the scene, so switching one needs no new shaders */ bulb.emissiveIntensity = v ? s.glow || 1.1 : 0; it.flip?.(v); F.soil(); F.relit = dirty = true; } };
+  const l = new T.PointLight(s.tint || warm, 1, s.reach || 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend || s.tube || s.bare ? s.y - .08 : F.top - .2, s.z); l.castShadow = true; l.shadow.mapSize.set(s.map || 1024, s.map || 1024); l.shadow.bias = -.0001; l.shadow.normalBias = .014; if (s.shade || s.soft) l.shadow.radius = s.soft || 2.5; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; F.root.add(l);
+  const it = { on: false, l, bulb, shade: s.shade, stays: s.stays, room: s.room, label: () => 'Turn light ' + (it.on ? 'off' : 'on'), act() { it.set(!it.on); }, set(v) { it.on = v; l.intensity = v ? s.power || (s.shade ? 7 : s.pend ? 9 : 13) : 0; /* the lamp stays in the scene: a different number of them needs new shaders, which can take seconds */ bulb.emissiveIntensity = v ? s.glow || 1.1 : 0; it.flip?.(v); F.relit = dirty = true; } };
   g.userData.it = it; g.userData.ceil = !s.shade; F.active.push(g); F.root.add(g); F.lights.push(it); return it;
 }
 built(() => [...lampSpots, { x: X(1000), z: Z(400), y: 2.3, room: 3 }, { x: X(1760), z: Z(1090), y: 2.3, room: 4 }, at('table', () => ({ x: X(1808), z: Z(1783), y: 1.75, room: 5, pend: 1 })), { x: X(640), z: Z(2130), y: 2.3, room: 6 }, { x: X(1620), z: Z(2360), y: 2.3, room: 7 }, { x: X(1235), z: Z(1080), y: HALL[2], room: 8 }, { x: X(1017), z: Z(1600), y: 2.3, room: 13, power: 1.7, reach: 5.5, tint: '#ffb163', glow: .5, soft: 5, stays: 1 }]).forEach(s => makeLamp(s, HOUSE));
+// the lamp by the outside basement steps goes on and off like the others
+{ const L = PITLIGHT, it = { on: false, label: () => 'Turn light ' + (it.on ? 'off' : 'on'), act() { it.set(!it.on); }, set(v) { it.on = v; L.intensity = v ? 2.6 : 0; m.jar.emissiveIntensity = v ? 1.6 : 0; dirty = true; } }, g = new T.Group(), reach = new T.Mesh(new T.BoxGeometry(.26, .3, .26), M('#fff', { colorWrite: false, depthWrite: false }));
+  reach.position.copy(L.position).add(new T.Vector3(-.08, .13, 0)); g.add(reach); g.userData.it = L.userData.it = it; active.push(g); scene.add(g); }
 // the switch at the top of the basement stairs, on the wall just inside the door
 built(() => { const lamp = lights.at(-1), g = new T.Group(), plate = new T.Mesh(new RoundedBoxGeometry(.012, .125, .08, 2, .005), m.white), rocker = new T.Mesh(new T.BoxGeometry(.009, .066, .034), m.trim), reach = new T.Mesh(new T.BoxGeometry(.03, .24, .2), M('#fff', { colorWrite: false, depthWrite: false })); // the last one only makes it easier to hit
   rocker.position.x = -.006; g.add(plate, rocker, reach); g.position.set(X(1093) - .006, 1.2, Z(1440)); [plate, rocker].forEach(o => o.castShadow = o.receiveShadow = true);
@@ -524,7 +527,9 @@ function fetchLower() {
     const maps = new Set([F.dim.map, F.day?.map].filter(Boolean)); F.scene.traverse(o => { for (const k of ['map', 'emissiveMap']) if (o.material?.[k]) maps.add(o.material[k]); }); for (const t of maps) { await rest(); renderer.initTexture(t); }
     if (hurry) await renderer.compileAsync(F.scene, cam); else { const seen = new Set(), some = []; F.scene.traverseVisible(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); some.push(o); } }); for (const o of some) { const had = renderer.info.programs.length; renderer.compile(o, cam, F.scene); if (renderer.info.programs.length > had) { await nextFrame(); await nextFrame(); } else await rest(); } await renderer.compileAsync(F.scene, cam); } // one new shader at a time
     await rehearse(F);
-    cellar = F; for (const q of [stairStop, pitStop]) rects.splice(rects.indexOf(q), 1); if (st.mode === 'walk') { if (!night()) F.day ??= buildDaylight(lower.walls, F.rects.slice(0, F.solidWalls), [], -DROP, .34); F.show(true, false, night()); blind.visible = false; dirty = true; } else apply();
+    cellar = F; for (const q of [stairStop, pitStop]) rects.splice(rects.indexOf(q), 1); if (st.mode === 'walk') { if (!night()) F.day ??= buildDaylight(lower.walls, F.rects.slice(0, F.solidWalls), [], -DROP, .34); F.show(true, false, night()); dirty = true; } else { cast = null; apply(); }
+    // work out its daylight too, before anyone switches to day
+    (async () => { const g = daylightSteps(lower.walls, F.rects.slice(0, F.solidWalls), [], -DROP, .34); let r; while (!F.day && !(r = g.next()).done) await rest(); F.day ??= r.value; })();
   }).catch(e => { console.error(e); fetching = null; throw e; });
 }
 // for the menu and the overview, where someone asked for it: say so if it takes a moment or fails
@@ -532,6 +537,7 @@ async function needLower() { if (cellar) return true; hurry = true; say('Loading
 let sayTimer; function say(t) { clearTimeout(sayTimer); const n = $('#say'); n.textContent = t; n.hidden = !t; if (t.includes('not')) sayTimer = setTimeout(() => n.hidden = true, 6000); }
 const seesBasement = () => st.mode === 'walk' ? me.f === 1 : st.cut === 'base';
 
+let cast = null; // what was standing when the shadows were last drawn
 function apply() {
   const walk = st.mode === 'walk', low = !walk && st.cut === 'low', roof = walk || st.cut === 'roof', night = st.time === 'evening';
   groups.upper.visible = !low; groups.low.visible = low; groups.full.visible = !low; groups.roof.visible = roof; groups.ceiling.visible = roof;
@@ -541,7 +547,8 @@ function apply() {
   sun.color.set(night ? '#b9c8e2' : '#fff1da'); sun.intensity = night ? .35 : walk ? 3 : 2.3; fill.intensity = night ? .08 : .55;
   document.body.dataset.mode = st.mode; paintMap();
   for (const [k, v] of Object.entries(st)) document.querySelectorAll(`[name=${k}]`).forEach(i => i.checked = i.value === v);
-  hint(); m.ceil.emissive.set(night ? '#564632' : '#000'); shadowDirty = dirty = true; PITLIGHT.intensity = night ? 2.6 : 0; m.jar.emissiveIntensity = night ? 1.6 : 0; blind.visible = !cellar || !walk; if (cellar) { if (!night) cellar.day ??= buildDaylight(lower.walls, cellar.rects.slice(0, cellar.solidWalls), [], -DROP, .34); cellar.show(walk, !walk, night); cellar.dirty = true; }
+  hint(); m.ceil.emissive.set(night ? '#564632' : '#000'); dirty = true; const moved = cast !== (cast = `${st.mode} ${low} ${roof} ${st.cut === 'base'}`); if (moved) shadowDirty = true; // the time of day moves nothing, so the shadows stay
+  if (cellar) { if (!night) cellar.day ??= buildDaylight(lower.walls, cellar.rects.slice(0, cellar.solidWalls), [], -DROP, .34); cellar.show(walk, !walk, night); if (moved) cellar.dirty = true; }
 }
 const crouchButton = $('#crouch'); crouchButton.addEventListener('click', crouch);
 function crouch() { me.low = !me.low; crouchButton.textContent = me.low ? 'Stand up' : 'Crouch'; dirty = true; }
@@ -634,7 +641,7 @@ addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', ()
 document.querySelectorAll('input[type=radio]').forEach(i => i.addEventListener('change', async () => {
   if (i.name === 'mode') return i.value === 'walk' ? enter(st.cut === 'base' ? lower.rooms[1] : rooms.at(-1)) : overview();
   if (i.name === 'cut') { if (i.value === 'base' && !await needLower()) return apply(); const d = (i.value === 'base') - (st.cut === 'base'); if (d) { cam.position.y -= d * DROP; orbit.target.y -= d * DROP; me.f = i.value === 'base' ? 1 : 0; } }
-  st[i.name] = i.value; if (i.name === 'time') { curtains.want = i.value === 'day' ? 1 : 0; lights.forEach(l => l.stays || l.set(i.value === 'evening')); } /* there is no daylight on the stairs, so that light keeps its setting */ apply(); }));
+  st[i.name] = i.value; if (i.name === 'time') { curtains.want = i.value === 'day' ? 1 : 0; lights.forEach(l => l.stays || l.set(i.value === 'evening')); PITLIGHT.userData.it.set(i.value === 'evening'); } /* there is no daylight on the stairs, so that light keeps its setting */ apply(); }));
 const go = $('#go'), tags = $('#tags'), labels = [], every = [...rooms, ...lower.rooms];
 every.forEach((r, i) => { if (r.hide) return; go.add(new Option(r.n, i)); if (!r.at) return; const b = document.createElement('button'); b.textContent = r.n; b.addEventListener('click', () => enter(r)); tags.append(b); labels.push({ b, f: r.f || 0, v: new T.Vector3(X(r.at[0]), r.f ? -DROP : 0, Z(r.at[1])) }); });
 go.addEventListener('change', () => { if (go.value !== '') { enter(every[go.value]); go.blur(); } });
@@ -661,9 +668,11 @@ const view = new T.Frustum(), viewM = new T.Matrix4(), foot = new T.Box3(new T.V
 // Only the floor you are on is drawn. The other one is added while it can be seen up or down the stairs, or through the basement door
 const doorway = new T.Box3(new T.Vector3(PIT.x0 - .3, -DROP, PIT.door[0]), new T.Vector3(PIT.x0, -DROP + 1.98, PIT.door[1])), inView = q => { cam.updateMatrixWorld(); view.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); return view.intersectsBox(q); };
 const seesOut = () => Z(me.y) < -2.5 && movers.some(o => o.d?.shut && o.t > .01) && inView(doorway);
+// From the hall, the foot of the stairs shows through their doorway as long as a straight line gets past its far edge
+const landing = Z(wz(1411)), seesFoot = (x, z) => x > STAIR.x0 - .1 && x < 1.75 && z < 3 && (z > 2.5 || inView(foot)) && (x < STAIR.x1 + .2 ? z > -.2 : z + (STAIR.end - z) * (x - STAIR.x1) / (x - STAIR.x0) < landing + .1);
 function floors() {
   if (!cellar) return [HOUSE]; if (st.mode === 'over') return [seesBasement() ? cellar : HOUSE];
-  const x = X(me.x), z = Z(me.y); if (!me.f) return x > STAIR.x0 - .1 && x < .85 && z > -1 && z < 3 || x > PIT.x0 && z > PIT.z0 - 2.5 && z < 0 ? [HOUSE, cellar] : [HOUSE];
+  const x = X(me.x), z = Z(me.y); if (!me.f) return seesFoot(x, z) || x > PIT.x0 && z > PIT.z0 - 2.5 && z < 0 ? [HOUSE, cellar] : [HOUSE];
   // looking out, the yard and the sky go first and the basement is drawn over them
   if (inPit() || seesOut()) return [HOUSE, cellar]; if (z < 2.9) return onStairs() ? [cellar, HOUSE] : [cellar]; return inView(foot) ? [cellar, HOUSE] : [cellar];
 }
@@ -674,12 +683,20 @@ function relight() {
   dusk.set(lampOf.map(r => +lights.find(l => l.room === r).on), houseDoors.map(o => o.want)); HOUSE.relit = false;
 }
 function duskStep() { const r = (duskJob ??= duskSteps(day, rects.slice(0, wallRects), bends, rooms.map(r => r.p), houseDoors.map(o => o.seg))).next(); if (r.done) dusk = r.value; }
-setTimeout(async () => { while (!dusk) { duskStep(); await rest(); } if (HOUSE.relit) { relight(); HOUSE.relit = true; } }, 1200); // ready before anyone reaches for a switch
+setTimeout(async () => { while (!dusk) { duskStep(); await rest(); } if (HOUSE.relit) { relight(); HOUSE.relit = true; } otherShaders(); }, 1200); // ready before anyone reaches for a switch
+// a lamp that is off draws its shadows when it comes on again, if anything has moved since
+const shade = F => F.lights.forEach(l => { if (l.stale && l.on) { l.stale = false; l.l.shadow.needsUpdate = true; } });
+// By day, with the lamps off, the house uses lighter shaders that leave them out. So there are two sets, and both are ready before they are needed
+const lampsIn = on => lights.forEach(l => l.l.visible = on || !!l.stays), lampsNeeded = () => st.time === 'evening' || lights.some(l => l.on && !l.stays);
+async function otherShaders() {
+  const seen = new Set(), some = []; scene.traverse(o => { if (o.isMesh) for (const q of [o.material].flat()) if (!seen.has(q)) { seen.add(q); some.push(o); } });
+  for (const o of some) { const had = renderer.info.programs.length; lampsIn(!lampsNeeded()); renderer.compile(o, cam, scene); lampsIn(lampsNeeded()); if (renderer.info.programs.length > had) { await nextFrame(); await nextFrame(); } else await rest(); }
+}
 function draw() {
-  const list = floors(), walk = st.mode === 'walk'; renderer.info.reset(); pitBlind.visible = !list.includes(cellar);
+  const list = floors(), walk = st.mode === 'walk'; renderer.info.reset(); blind.visible = pitBlind.visible = !list.includes(cellar); // never a view into nothing
   list.forEach((F, i) => {
-    if (F === HOUSE) { if (shadowDirty) { sunShadow.needsUpdate = true; lights.forEach(l => { if (shadowDirty === true || shadowDirty.some(p => p.distanceTo(l.l.position) < 5.5)) l.l.shadow.needsUpdate = true; }); shadowDirty = false; } env.frame(cam, walk, orbit.target); const some = walk && st.time !== 'day' && lights.some(l => !l.on); if (some && (F.relit || !dusk)) relight(); daylight(some ? 2 : walk && st.time === 'day', some ? dusk : day, some ? +lights.at(-1).on : 1); }
-    else { if (F.dirty) { F.lights.forEach(l => l.l.shadow.needsUpdate = true); F.dirty = false; } if (F.relit) { F.relit = false; F.dim.set(F.lights.map(l => l.on)); movers.find(o => o.d?.shut).mt.emissiveIntensity = F.lights[2].on ? .4 : .05; } /* the yard door is lit by the laundry's lamp */ daylight(walk, st.time === 'day' ? F.day : F.dim); }
+    if (F === HOUSE) { if (shadowDirty) { sunShadow.needsUpdate = true; lights.forEach(l => { if (shadowDirty === true || shadowDirty.some(p => p.distanceTo(l.l.position) < 5.5)) l.stale = true; }); shadowDirty = false; } shade(HOUSE); env.frame(cam, walk, orbit.target); lampsIn(lampsNeeded()); const some = walk && st.time !== 'day' && lights.some(l => !l.on); if (some && (F.relit || !dusk)) relight(); daylight(some ? 2 : walk && st.time === 'day', some ? dusk : day, some ? +lights.at(-1).on : 1); }
+    else { if (F.dirty) { F.lights.forEach(l => l.stale = true); F.dirty = false; } shade(F); if (F.relit) { F.relit = false; F.dim.set(F.lights.map(l => l.on)); movers.find(o => o.d?.shut).mt.emissiveIntensity = F.lights[2].on ? .4 : .05; } /* the yard door is lit by the laundry's lamp */ daylight(walk, st.time === 'day' ? F.day : F.dim); }
     // the second floor is drawn over the first: no background, and nothing from outdoors, which can't be seen from the stairs
     const bg = F.scene.background, off = i && F === HOUSE ? outdoors.filter(o => o.visible) : []; if (i) F.scene.background = null; off.forEach(o => o.visible = false); renderer.autoClear = !i; renderer.render(F.scene, cam); F.scene.background = bg; off.forEach(o => o.visible = true);
   }); const w = VW(), h = VH();
@@ -698,6 +715,6 @@ function tick(t) {
   if (dirty) { dirty = false; draw(); if (busy++ > 3 && dt < .05 && (cellar || !fetching)) { slow += dt; if (++seen === 40) { if (slow / 40 > .024 && ratio > .75) { ratio = Math.max(.75, ratio * .82); renderer.setPixelRatio(ratio); draw(); } slow = seen = busy = 0; } } } else busy = slow = seen = 0;
   if (!window.__stop) requestAnimationFrame(tick);
 }
-lights.forEach(l => l.set(true)); scene.updateMatrixWorld(); resize(); enter(rooms.at(-1), true); requestAnimationFrame(tick);
+lights.forEach(l => l.set(true)); PITLIGHT.userData.it.set(true); scene.updateMatrixWorld(); resize(); enter(rooms.at(-1), true); requestAnimationFrame(tick);
 if (__LOWER__ && !window.__stop) requestAnimationFrame(() => setTimeout(() => fetchLower().catch(() => {}), 250));
 if (__TEST__) window.T_ = { nofog: () => { scene.fog.near = 1e6; scene.fog.far = 2e6; }, st, me, enter, overview, rooms, apply, draw, step, cam, orbit, lights, doorObjs, day, rects, segs, renderer, keys, tick, collide, HOUSE, lower, fetchLower, floors, movers, get cellar() { return cellar; } };
