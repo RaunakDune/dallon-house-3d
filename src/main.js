@@ -119,6 +119,7 @@ function buildWall([x0, x1, y0, y1, dir, ops, out = [], look = {}], low, solid, 
   const h = low ? LOW : V.h, f = { all: m.paint, '+y': m.top }; out.forEach(s => f[s] = V.out); for (const [s, k] of Object.entries(look)) f[s] = V[k];
   const list = V === UP ? rooms : lower.rooms, along = dir === 'x', a0 = along ? x0 : y0, a1 = along ? x1 : y1;
   const seg = (a, b, lo, hi, f1 = f) => { const ff = { ...f1 }, neg = along ? '-x' : '-z', pos = along ? '+x' : '+z'; const buried = !along && out.length; if (a !== a0) delete ff[neg]; else { a -= 1.5; if (buried) ff[neg] = 'none'; } if (b !== a1) delete ff[pos]; else { b += 1.5; if (buried) ff[pos] = 'none'; }
+    for (const o of ops) if (o.t === 'u') { if (o.a === b) ff[pos] = HALLWAYS; if (o.b === a) ff[neg] = HALLWAYS; } // the opening over the basement stairs has no trim
     // paint each long side in the colour of the room it faces. The sides of the openings stay white, like the trim
     for (const s of [-1, 1]) { const k = (s > 0 ? '+' : '-') + (along ? 'z' : 'x'); if ((ff[k] || ff.all) !== m.paint) continue; const at = along ? s > 0 ? y1 : y0 : s > 0 ? x1 : x0, o = at + s * 12, cuts = [a, ...new Set(list.flatMap(r => r.p.map(q => q[along ? 0 : 1])).filter(q => q > a && q < b).sort((q, r) => q - r)), b];
       let from = a, was; const lay = (to, c) => { const w = (to - from) / PX, mid = (from + to) / 2; put(new T.PlaneGeometry(w, hi - lo), c, mat4(X(along ? mid : at), (lo + hi) / 2, Z(along ? at : mid), along ? s > 0 ? 0 : Math.PI : s * Math.PI / 2)); };
