@@ -97,7 +97,7 @@ export const rooms = drawnRooms.map(room);
 // The basement, from Wildbow's own sketch of it: rec room across the front, open storage beside the stairs, a workshop with benches
 // around the walls, laundry at the back with a door to the yard, and the spare room and bathroom off the same hall.
 // Same drawing coordinates as upstairs. The last entry of a wall gives the finish of a side: p panelling, c concrete, n nothing to see
-export const DROP = 2.4, STAIR = { x0: (wx(942) - CX) / PX, x1: (wx(1093) - CX) / PX, z0: (wz(1466) - CY) / PX, n: 12, tread: .2, end: 2.98 }; // metres. end: where the stair walls stop
+export const DROP = 2.4, STAIR = { x0: (wx(942) - CX) / PX, x1: (wx(1093) - CX) / PX, z0: (wz(1466) - CY) / PX, n: 12, tread: .2, end: 2.98, edge: 2.98 + 1.5 / PX }; // metres. end: where the stair walls stop, edge: the front face of their end posts
 // the stairwell in the side yard: from the grass at z0 down to a landing at foot, by the basement door
 export const PIT = { x0: (wx(2163) - CX) / PX, x1: 7.17, z0: -5.9, foot: -3.9, end: -2.95, n: 11, door: [(wz(636) - CY) / PX, (wz(786) - CY) / PX] };
 const ZE = STAIR.end * PX / SCALE + CY, small = (a, b) => ({ a, b, t: 'w', small: 1 }), C = { '+z': 'c' }, PC = { '+z': 'p', '-z': 'c' };

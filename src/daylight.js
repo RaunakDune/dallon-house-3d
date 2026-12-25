@@ -20,7 +20,7 @@ T.MeshStandardMaterial.prototype.onBeforeCompile = s => {
       reflectedLight.indirectDiffuse *= mix(vec3(1., .968, .915) * (side + q.y * all) * corner * .95, vec3(1.), outside);
     }
     // the stairwell down to the basement is a dim place: less light from the rooms around it, and less again further down
-    if (dayY > -1. && vSpot.x > ${gl(STAIR.x0 - .012)} && vSpot.x < ${gl(STAIR.x1 + .012)} && vSpot.z > ${gl((wz(1276) - CY) / PX - .012)} && vSpot.z < ${gl(STAIR.end)}) reflectedLight.indirectDiffuse *= mix(.16, .5, smoothstep(-1.6, 1.4, vSpot.y));`);
+    if (dayY > -1. && vSpot.x > ${gl(STAIR.x0 - .012)} && vSpot.x < ${gl(STAIR.x1 + .012)} && vSpot.z > ${gl((wz(1276) - CY) / PX - .012)} && vSpot.z < ${gl(STAIR.edge + .001)}) reflectedLight.indirectDiffuse *= mix(.16, .5, smoothstep(-1.6, 1.4, vSpot.y));`);
 };
 
 // in steps, so the basement can do it a little at a time

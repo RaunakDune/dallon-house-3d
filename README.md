@@ -14,11 +14,12 @@ Open `index.html` in a browser. It works offline. Keep `basement.js` in the same
 | --- | --- |
 | Look around | Click the view, then move the mouse |
 | Walk | WASD (hold Shift to go faster) |
+| Crouch, or stand up again | C |
 | Use a door, light, TV, the curtains or the fridge | Point the centre dot at it, then click or press E |
 | Free the mouse | Esc |
 | Go to the overview | Esc again, or the Overview button |
 
-In the overview, drag to turn the house, scroll to zoom, and click a room name to go inside. On a touch screen, drag to look and tap the ground to walk.
+In the overview, drag to turn the house, scroll to zoom, and click a room name to go inside. On a touch screen, drag to look, tap the ground to walk, and use the Crouch button above the map for a lower view.
 
 ## Details not on the floorplan
 

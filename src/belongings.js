@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { PX, X, Z, at } from './plan.js';
 import { PICTURES, paintPictures, hangPictures } from './wallart.js';
-const SW = 2048, SH = 1536, C = { ...PICTURES, poster: [0, 0, 448, 620], robe: [448, 0, 320, 560], dress: [768, 0, 320, 460], rug: [1088, 0, 448, 448], cross: [768, 460, 160, 160], para: [928, 460, 160, 220], anat: [1088, 460, 160, 220], paper: [1248, 460, 160, 220], folder: [1408, 460, 128, 220], badge: [768, 640, 110, 150], open: [896, 700, 240, 160], cloth: [448, 580, 200, 300], bio: [1150, 700, 160, 220] };
+const SW = 2048, SH = 1536, C = { ...PICTURES, poster: [0, 0, 448, 620], robe: [448, 0, 320, 560], dress: [768, 0, 320, 460], rug: [1088, 0, 448, 448], cross: [768, 460, 160, 160], para: [928, 460, 160, 220], anat: [1088, 460, 160, 220], paper: [1248, 460, 160, 220], folder: [1408, 460, 128, 220], badge: [768, 640, 110, 150], open: [896, 700, 240, 160], cloth: [448, 580, 200, 300], bio: [1150, 700, 160, 220], cases: [4, 626, 290, 394] };
 const RED = '#c4212b', GOLD = '#dda62f';
 
 function sheet() {
@@ -30,6 +30,9 @@ function sheet() {
   cover('para', '#22395c', '#f0e6c8', ['Parahuman', 'Studies'], (w, h) => { g.strokeStyle = '#d8ab45'; g.lineWidth = 5; for (const r of [18, 32, 46]) { g.beginPath(); g.arc(w / 2 + 4, h * .66, r, .4, 5.6); g.stroke(); } });
   cover('anat', '#efe9da', '#8d2a2a', ['Human', 'Anatomy'], (w, h) => { g.strokeStyle = '#8d2a2a'; g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2 + 4, 92); g.lineTo(w / 2 + 4, 194); for (let i = 0; i < 5; i++) { const y = 108 + i * 16, r = 34 - Math.abs(i - 1.5) * 5; g.moveTo(w / 2 + 4 - r, y + 12); g.quadraticCurveTo(w / 2 + 4, y - 14, w / 2 + 4 + r, y + 12); } g.stroke(); });
   cover('bio', '#3c6b58', '#f1efe2', ['Cell', 'Biology'], (w, h) => { g.fillStyle = 'rgba(241,239,226,.85)'; g.beginPath(); g.ellipse(w / 2 + 4, h * .65, 46, 36, .3, 0, 7); g.fill(); g.fillStyle = '#3c6b58'; g.beginPath(); g.arc(w / 2 + 14, h * .63, 14, 0, 7); g.fill(); });
+  // eighty numbered cases, with 53 and 70 picked out
+  cell('cases', (w, h) => { g.fillStyle = '#74212f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, 14, h); g.fillStyle = '#f3ead2'; g.textAlign = 'center'; const x0 = w / 2 + 6; g.font = '600 37px Georgia,serif'; g.fillText('Parahuman', x0, 58); g.fillText('Case Numbers', x0, 100, w - 34); g.font = 'italic 27px Georgia,serif'; g.fillText('A Review', x0, 141);
+    const p = 24, l = x0 - p * 5, t = 174; g.lineWidth = 1.6; g.strokeStyle = 'rgba(243,234,210,.55)'; g.font = '700 15px Arial,sans-serif'; for (let i = 0; i < 80; i++) { const x = l + i % 10 * p, y = t + (i / 10 | 0) * p; if (i === 52 || i === 69) { g.fillStyle = '#e5b23c'; g.fillRect(x + 1, y + 1, p - 2, p - 2); g.fillStyle = '#3d0f17'; g.fillText(i + 1, x + p / 2, y + 17.5); } else g.strokeRect(x + 3, y + 3, p - 6, p - 6); } });
   const text = (x, y, w, n, s) => { g.fillStyle = 'rgba(50,60,72,.6)'; for (let i = 0; i < n; i++) g.fillRect(x, y + i * s, w * (i % 4 === 3 ? .6 : .94 + (i % 3) * .03), s * .3); };
   cell('paper', (w, h) => { g.fillStyle = '#f7f5ee'; g.fillRect(0, 0, w, h); text(18, 22, w - 36, 16, 12); });
   cell('open', (w, h) => { g.fillStyle = '#f5f2e8'; g.fillRect(0, 0, w, h); text(14, 16, w / 2 - 30, 11, 12); text(w / 2 + 16, 86, w / 2 - 32, 5, 12); g.fillStyle = '#c98f86'; g.beginPath(); g.ellipse(w * .75, 46, 30, 24, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(w / 2 - 5, 0, 10, h); });
@@ -105,7 +108,15 @@ export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
   // tiara on a cushion, whole
   at('vicDrawers', () => { B(1424, 1486, 388, 450, 1.0, 1.07, m.b2, .03); const cx = X(1455), cz = Z(419), n = 12, rad = .095, V = (a, y, k = 1) => [cx + Math.cos(a) * rad * k, y, cz + Math.sin(a) * rad * k], tri = []; const a0 = -.95, a1 = Math.PI + .95 - Math.PI, span = 1.9 + Math.PI * .28; const at = i => -span / 2 + span * i / n; for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), y = 1.072; tri.push(V(a, y), V(b, y), V(b, y + .022), V(a, y), V(b, y + .022), V(a, y + .022)); if (i > 0 && i < n - 1) { const c = (a + b) / 2, h = .035 + .075 * Math.pow(Math.cos(c / (span / 2) * 1.35), 2); tri.push(V(a, y + .02), V(b, y + .02), V(c, y + .02 + h, 1.12)); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(tri.flat(), 3)); g.computeVertexNormals(); gold.side = T.DoubleSide; up.put(g, gold); });
-  at('vicDesk', () => { let y = book(null, 1432, 118, T0, .23, .31, .05, .06, m.b2); y = book(null, 1433, 117, y, .21, .29, .035, -.08, m.b5); book('para', 1431, 118, y, .22, .3, .045, .12, m.dark); book('para', 1492, 164, T0, .2, .27, .03, -.5, m.b2); });
+  at('vicDesk', () => { let y = book(null, 1432, 118, T0, .23, .31, .05, .06, m.b2); y = book(null, 1433, 117, y, .21, .29, .035, -.08, m.b5); book('para', 1431, 118, y, .22, .3, .045, .12, m.dark); book('para', 1492, 164, T0, .2, .27, .03, -.5, m.b2);
+    book('cases', 1680, 101, T0, .2, .272, .026, -.16, m.b1);
+    // a basketball hoop about as big as the bonsai, for flicking paper at
+    const at = new T.Matrix4().makeRotationY(-.42).setPosition(X(1737), T0, Z(92)), add = (g, mt) => up.put(g.applyMatrix4(at), mt), bit = (w, h, d, u, v, q, mt) => add(new T.BoxGeometry(w, h, d).translate(u, v, q), mt), orange = M('#d8682a');
+    bit(.096, .01, .082, 0, .005, .012, m.dark); bit(.009, .125, .007, 0, .0725, -.016, m.steel); bit(.118, .076, .004, 0, .143, -.01, m.white); for (const s of [-1, 1]) { bit(.0022, .03, .001, s * .019, .136, -.0077, orange); bit(.04, .0022, .001, 0, .136 + s * .0148, -.0077, orange); } bit(.012, .004, .012, 0, .119, -.003, orange);
+    const hoop = .021; add(new T.TorusGeometry(hoop, .0016, 6, 20).rotateX(Math.PI / 2).translate(0, .119, hoop + .003), orange);
+    for (let i = 0; i < 10; i++) for (const s of [-.5, .5]) { const p = (a, r, y) => new T.Vector3(Math.cos(a) * r, y, Math.sin(a) * r + hoop + .003), a = i * Math.PI / 5, e = p(a, hoop, .118), f = p(a + s * Math.PI / 2.5, .013, .087), d = f.clone().sub(e); add(new T.CylinderGeometry(.0005, .0005, d.length(), 3, 1, true).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize())).translate((e.x + f.x) / 2, (e.y + f.y) / 2, (e.z + f.z) / 2), m.white); }
+    const r = .0145, ball = g => add(g.rotateZ(.5).translate(.062, r, .064), g.type === 'SphereGeometry' ? orange : m.dark); ball(new T.SphereGeometry(r, 16, 12)); for (const g of [new T.TorusGeometry(r, .0005, 4, 20), new T.TorusGeometry(r, .0005, 4, 20).rotateY(Math.PI / 2), new T.TorusGeometry(r, .0005, 4, 20).rotateX(Math.PI / 2)]) ball(g);
+  });
 
   /* Carol brings her work home. Mark's side stays bare. */
   at('mcBed', () => { const y = .45, a = [434, 484, 1402, 1482]; B(...a, y, y + .1, leather, .012); B(433.2, 484.8, 1401.2, 1482.8, y + .05, y + .055, m.dark, 0); B(424, 428, 1428, 1456, y + .042, y + .062, m.dark, .004); for (const q of [1428, 1452]) B(427, 434, q, q + 4, y + .044, y + .06, m.dark, 0); for (const q of [1411, 1467]) B(431, 434.5, q, q + 7, y + .036, y + .07, gold, 0); lay('folder', 456, 1512, y + .004, .22, .3, .3); });

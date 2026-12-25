@@ -163,9 +163,9 @@ box(X(2163), X(2370), YARD, -.04, Z(810), Z(1030), m.stone, .01);
 // the basement stairs. The flight and its walls belong to the house, the basement itself is loaded separately
 const facing = (w, h, x, y, z, mt, rx, ry = 0) => put(new T.PlaneGeometry(w, h), mt, new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, 0)).setPosition(x, y, z));
 const flight = (from, to, y = 0) => { const { x0, x1, z0, n, tread } = STAIR, rise = DROP / n; for (let i = from; i < to; i++) { const t = y - rise * (i + 1), z = z0 + i * tread; box(x0, x1, t - .23, t - .035, z, z + tread, m.trim); box(x0, x1, t - .035, t, z - .022, z + tread, m.oak); } };
-{ const { x0, x1, z0, end } = STAIR, q = Math.PI / 2, w = x1 - x0, cx = (x0 + x1) / 2, zw = Z(wz(1720)), zs = 2.945;
+{ const { x0, x1, z0, end, edge } = STAIR, q = Math.PI / 2, w = x1 - x0, cx = (x0 + x1) / 2, zw = Z(wz(1720)), zs = 2.945;
   flight(0, 10); box(x0, x1, -.2, -.003, z0 - .04, z0, m.trim);
-  for (const [x, r] of [[x0, q], [x1, -q]]) { facing(end - z0 + .06, DROP, x, -DROP / 2, (end + z0 - .06) / 2, m.paint, 0, r); facing(zs - zw, SOFFIT, x, SOFFIT / 2, (zs + zw) / 2, m.paint, 0, r); }
+  for (const [x, r] of [[x0, q], [x1, -q]]) { facing(edge - z0 + .06, DROP, x, -DROP / 2, (edge + z0 - .06) / 2, m.paint, 0, r); facing(zs - zw, SOFFIT, x, SOFFIT / 2, (zs + zw) / 2, m.paint, 0, r); }
   facing(w, zs - Z(wz(1747)), cx, SOFFIT, (zs + Z(wz(1747))) / 2, m.paint, q); facing(w, SOFFIT - SLAB, cx, (SOFFIT + SLAB) / 2, zs, m.paint, 0, 2 * q); facing(w, end - zs, cx, SLAB, (end + zs) / 2, m.paint, q);
   put(new T.CylinderGeometry(.021, .021, 2.86, 10), m.oak, new T.Matrix4().makeRotationX(q * 1.5).setPosition(x0 + .07, -.09, 1.95)); for (const z of [1.05, 1.95, 2.8]) box(x0, x0 + .06, .855 - (z - 1), .88 - (z - 1), z - .012, z + .012, m.dark); }
 // a kerb and a grate in the yard over each basement window
@@ -460,7 +460,7 @@ Object.assign(sunShadow.camera, { left: -20, right: 20, top: 18, bottom: -18, ne
 const cam = new T.PerspectiveCamera(42, 1, .06, 900), orbit = new OrbitControls(cam, renderer.domElement);
 Object.assign(orbit, { enableDamping: true, dampingFactor: .1, maxPolarAngle: 1.45, minDistance: 3, maxDistance: 60 }); orbit.addEventListener('change', () => dirty = true);
 const st = { mode: 'walk', cut: 'low', time: 'evening' };
-const me = { x: 1600, y: 3250, yaw: 0, pitch: 0, f: 0, eye: 1.42, goal: null }, keys = new Set();
+const me = { x: 1600, y: 3250, yaw: 0, pitch: 0, f: 0, eye: 1.42, goal: null, low: false }, keys = new Set();
 
 const blind = new T.Mesh(new T.PlaneGeometry(STAIR.x1 - STAIR.x0, DROP + SLAB), new T.MeshBasicMaterial({ color: '#0c0a08' })); blind.rotation.y = Math.PI; blind.position.set((STAIR.x0 + STAIR.x1) / 2, (SLAB - DROP) / 2, STAIR.end); scene.add(blind);
 const pitBlind = new T.Mesh(new T.PlaneGeometry(PIT.door[1] - PIT.door[0], 1.98), blind.material); pitBlind.rotation.y = Math.PI / 2; pitBlind.position.set(PIT.x0 - .02, -DROP + .99, (PIT.door[0] + PIT.door[1]) / 2); scene.add(pitBlind);
@@ -521,9 +521,11 @@ function apply() {
   for (const [k, v] of Object.entries(st)) document.querySelectorAll(`[name=${k}]`).forEach(i => i.checked = i.value === v);
   hint(); m.ceil.emissive.set(night ? '#564632' : '#000'); shadowDirty = dirty = true; PITLIGHT.intensity = night ? 2.6 : 0; m.jar.emissiveIntensity = night ? 1.6 : 0; blind.visible = !cellar || !walk; if (cellar) { if (!night) cellar.day ??= buildDaylight(lower.walls, cellar.rects.slice(0, cellar.solidWalls), [], -DROP, .34); cellar.show(walk, !walk, night); cellar.dirty = true; }
 }
+const crouchButton = $('#crouch'); crouchButton.addEventListener('click', crouch);
+function crouch() { me.low = !me.low; crouchButton.textContent = me.low ? 'Stand up' : 'Crouch'; dirty = true; }
 function hint() {
   const touch = !matchMedia('(any-pointer:fine)').matches;
-  $('#note').textContent = touch ? 'Drag to look, tap the ground to walk' : locked() ? 'Press Esc to regain mouse control' : !canLock || lockFailed ? 'Move the mouse to look, WASD to walk' : 'Click to look around, WASD to walk';
+  crouchButton.hidden = !touch; $('#note').textContent = touch ? 'Drag to look, tap the ground to walk' : locked() ? 'C to crouch, Esc to regain mouse control' : !canLock || lockFailed ? 'Move the mouse to look, WASD to walk, C to crouch' : 'Click to look around, WASD to walk, C to crouch';
 }
 function overview() {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -560,11 +562,11 @@ const drawn = () => [(me.x - CX) / SCALE + CX, (me.y - CY) / SCALE + CY]; // whe
 function step(dt) {
   let f = 0, s = 0, turn = 0; const k = c => keys.has(c);
   if (k('KeyW') || k('ArrowUp')) f++; if (k('KeyS') || k('ArrowDown')) f--; if (k('KeyD')) s++; if (k('KeyA')) s--; if (k('ArrowLeft')) turn++; if (k('ArrowRight')) turn--;
-  me.yaw += turn * 1.9 * dt; const steps = cellar && (onStairs(.85) || inPit() && Z(me.y) < PIT.foot + .15), v = (k('ShiftLeft') || k('ShiftRight') ? 3.4 : 1.9) * (steps ? .62 : 1) * PX * dt, ox = me.x, oy = me.y, sn = Math.sin(me.yaw), cs = Math.cos(me.yaw);
+  me.yaw += turn * 1.9 * dt; const steps = cellar && (onStairs(.85) || inPit() && Z(me.y) < PIT.foot + .15), v = (me.low ? 1.1 : k('ShiftLeft') || k('ShiftRight') ? 3.4 : 2.09) * (steps ? .62 : 1) * PX * dt, ox = me.x, oy = me.y, sn = Math.sin(me.yaw), cs = Math.cos(me.yaw);
   if (f || s) { me.goal = null; const l = Math.hypot(f, s); me.x += (-sn * f + cs * s) / l * v; me.y += (-cs * f - sn * s) / l * v; }
   else if (me.goal) { const dx = me.goal[0] - me.x, dy = me.goal[1] - me.y, l = Math.hypot(dx, dy); if (l < v) { me.x = me.goal[0]; me.y = me.goal[1]; me.goal = null; } else { me.x += dx / l * v; me.y += dy / l * v; } }
   collide(); const moved = Math.hypot(me.x - ox, me.y - oy); if (me.goal && moved < v * .15) me.goal = null;
-  const [ux, uy] = drawn(), slab = (ux > 0 && ux < 2175 && uy > 0 && uy < 2790 && (uy < 2590 || (ux > 1440 && ux < 1765))) || (ux >= 2163 && ux < 2370 && uy > 810 && uy < 1030), stairs = cellar && onStairs(.85), pit = cellar && inPit(), eye = 1.6 + (stairs ? -Math.max(0, Math.min(DROP, (Z(me.y) - .9))) : pit ? YARD - Math.max(0, Math.min(1, (Z(me.y) - PIT.z0 + .08) / (DROP + YARD))) * (DROP + YARD) : me.f ? -DROP : slab ? 0 : YARD);
+  const [ux, uy] = drawn(), slab = (ux > 0 && ux < 2175 && uy > 0 && uy < 2790 && (uy < 2590 || (ux > 1440 && ux < 1765))) || (ux >= 2163 && ux < 2370 && uy > 810 && uy < 1030), stairs = cellar && onStairs(.85), pit = cellar && inPit(), eye = (me.low ? .95 : 1.6) + (stairs ? -Math.max(0, Math.min(DROP, (Z(me.y) - .9))) : pit ? YARD - Math.max(0, Math.min(1, (Z(me.y) - PIT.z0 + .08) / (DROP + YARD))) * (DROP + YARD) : me.f ? -DROP : slab ? 0 : YARD);
   // halfway down, the basement takes over from the house
   if (stairs) { const f = Z(me.y) > (me.f ? 1.7 : 1.8) ? 1 : 0; if (f !== me.f) { me.f = f; dirty = true; } }
   if (pit) { const f = Z(me.y) > PIT.z0 + (me.f ? .95 : 1.05) ? 1 : 0; if (f !== me.f) { me.f = f; dirty = true; } }
@@ -603,7 +605,7 @@ cv.addEventListener('pointermove', e => { if (locked()) return; lastMove = e;
 cv.addEventListener('pointerup', e => { const d = down; down = null; if (!d || d.drag || e.button) return; const { it, h } = pick(e); if (it) { it.act(); dirty = true; hover = null; if (e.pointerType === 'mouse') grab(); } else if (e.pointerType === 'mouse' && canLock && !lockFailed && st.mode === 'walk') grab(); else if (h && st.mode === 'walk' && h.face.normal.y > .7 && h.point.y < .1) me.goal = [h.point.x * PX + 1088, h.point.z * PX + 1297]; });
 cv.addEventListener('pointercancel', () => down = null); cv.addEventListener('pointerleave', () => { fx = null; lastMove = null; tip(null); });
 const tipEl = $('#tip'); function tip(it, e) { hover = it; cv.style.cursor = it ? 'pointer' : ''; tipEl.hidden = !it; document.body.classList.toggle('aim', !!it && !e); if (it) { tipEl.textContent = it.label(); const b = cv.getBoundingClientRect(); tipEl.style.transform = e ? `translate(${Math.min(e.clientX + 14, innerWidth - 150)}px,${e.clientY + 16}px)` : `translate(${b.left + b.width / 2}px,${b.top + b.height / 2 + 22}px) translate(-50%,0)`; } }
-addEventListener('keydown', e => { if (e.target.matches?.('select')) return; if (e.code === 'Escape' && st.mode === 'walk') return overview(); if (st.mode !== 'walk' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'KeyE' && !e.repeat) return use(); if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) { if (e.code.startsWith('Arrow')) { e.preventDefault(); document.activeElement?.blur(); } keys.add(e.code); } });
+addEventListener('keydown', e => { if (e.target.matches?.('select')) return; if (e.code === 'Escape' && st.mode === 'walk') return overview(); if (st.mode !== 'walk' || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'KeyE' && !e.repeat) return use(); if (e.code === 'KeyC') { if (!e.repeat) crouch(); return; } if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) { if (e.code.startsWith('Arrow')) { e.preventDefault(); document.activeElement?.blur(); } keys.add(e.code); } });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); fx = null; });
 
 /* ---------- controls ---------- */

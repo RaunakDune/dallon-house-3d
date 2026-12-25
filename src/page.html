@@ -23,11 +23,12 @@ label span{display:block;padding:4px 0 3px;border-bottom:2px solid transparent}
 input:hover+span{border-color:color-mix(in srgb,currentColor 45%,transparent)}
 input:checked+span{border-color:currentColor;font-weight:600}
 label span::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}
-input:focus-visible+span,select:focus-visible,a:focus-visible,#tags button:focus-visible{outline:2px solid currentColor;outline-offset:5px}
+input:focus-visible+span,select:focus-visible,a:focus-visible,#tags button:focus-visible,#crouch:focus-visible{outline:2px solid currentColor;outline-offset:5px}
 select{width:138px;field-sizing:content;font:inherit;color:inherit;text-shadow:inherit;background:none;border:0;padding:4px 0;cursor:pointer}option{color:#14212b;background:#fff;text-shadow:none}
 #tags button{position:absolute;left:0;top:0;padding:5px 7px 3px;border:0;border-radius:2px;background:rgba(10,16,24,.62);color:#fff;font:400 14px/1.15 Overpass,"Segoe UI",sans-serif;text-shadow:none;white-space:nowrap;cursor:pointer;z-index:1}#tags button:hover{background:#0a1018;z-index:2}
 [data-mode=walk] #tags,[data-mode=walk] #cuts,[data-mode=over] #plan{display:none}
 #plan{position:absolute;right:24px;bottom:20px;margin:0;z-index:2;pointer-events:none;text-align:right}#map{display:block;margin-left:auto;width:150px;height:179px}
+#crouch{pointer-events:auto;margin:0 0 6px;padding:13px 0 11px 24px;border:0;background:none;color:inherit;font:600 16px/1.3 Overpass,"Segoe UI",sans-serif;text-shadow:inherit;text-decoration:underline 2px;text-underline-offset:5px;cursor:pointer}#crouch[hidden]{display:none}
 #where{font-weight:600;padding-top:9px}#note{margin:0;font-size:13px}
 #credit{position:absolute;left:24px;bottom:20px;z-index:2;font-size:13px;line-height:1.5}#credit p{margin:0}
 #dot{display:none;position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.5);pointer-events:none;z-index:2}.look #dot{display:block}.aim #dot{background:#e8432f;width:10px;height:10px;margin:-5px}
@@ -35,7 +36,7 @@ select{width:138px;field-sizing:content;font:inherit;color:inherit;text-shadow:i
 @media(max-width:820px){header{padding:12px 14px 26px;gap:4px 24px}.title{width:100%;font-size:18px;gap:0 16px}label span{padding:7px 0 5px}#plan{right:14px;bottom:14px}#map{width:98px;height:117px}#plan{max-width:150px}#credit{left:14px;bottom:14px}#tags button{font-size:12.5px}}
 </style></head><body data-mode="walk" data-text="light">
 <main><canvas id="view" aria-label="3D model of the Dallon house"></canvas><div id="dot"></div><div id="tags"></div>
-<figure id="plan"><canvas id="map" aria-hidden="true"></canvas><figcaption><div id="where" aria-live="polite"></div><p id="note"></p></figcaption></figure>
+<figure id="plan"><button id="crouch" type="button" hidden>Crouch</button><canvas id="map" aria-hidden="true"></canvas><figcaption><div id="where" aria-live="polite"></div><p id="note"></p></figcaption></figure>
 <footer id="credit"><p>Fan-made by RonInDune</p><p><a href="https://imgur.com/a/dallon-family-home-7Y7b2nM" target="_blank" rel="noopener">Original floorplan by Wildbow</a></p></footer></main>
 <header><div class="title"><a href="https://parahumans.wordpress.com/" target="_blank" rel="noopener">Worm by Wildbow</a><h1>The Dallon House</h1></div>
 <fieldset id="cuts"><legend>Show</legend><label><input type="radio" name="cut" value="low"><span data-t="Low walls">Low walls</span></label><label><input type="radio" name="cut" value="full"><span data-t="Full walls">Full walls</span></label><label><input type="radio" name="cut" value="roof"><span data-t="Roof">Roof</span></label><label><input type="radio" name="cut" value="base"><span data-t="Basement">Basement</span></label></fieldset>
