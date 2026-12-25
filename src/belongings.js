@@ -2,8 +2,8 @@
 import * as T from 'three';
 import { PX, X, Z, at } from './plan.js';
 import { PICTURES, paintPictures, hangPictures } from './wallart.js';
-const SW = 2048, SH = 1536, C = { ...PICTURES, poster: [0, 0, 448, 620], robe: [448, 0, 320, 560], dress: [768, 0, 320, 460], rug: [1088, 0, 448, 448], cross: [768, 460, 160, 160], para: [928, 460, 160, 220], anat: [1088, 460, 160, 220], paper: [1248, 460, 160, 220], folder: [1408, 460, 128, 220], badge: [768, 640, 110, 150], open: [896, 700, 240, 160], cloth: [448, 580, 200, 300], bio: [1150, 700, 160, 220], cases: [4, 626, 290, 394] };
-const RED = '#c4212b', GOLD = '#dda62f';
+const SW = 2048, SH = 1536, C = { ...PICTURES, poster: [0, 0, 448, 620], robe: [448, 0, 320, 560], dress: [768, 0, 320, 460], rug: [1088, 0, 448, 448], cross: [768, 460, 160, 160], para: [928, 460, 160, 220], anat: [1088, 460, 160, 220], paper: [1248, 460, 160, 220], folder: [1408, 460, 128, 220], badge: [653, 565, 110, 150], open: [652, 722, 240, 160], attic: [902, 684, 240, 338], cloth: [448, 580, 200, 300], bio: [1150, 700, 160, 220], cases: [4, 626, 290, 394] };
+const RED = '#c4212b', GOLD = '#dda62f', PLUM = '#8a6a86';
 
 function sheet() {
   const c = document.createElement('canvas'); c.width = SW; c.height = SH; const g = c.getContext('2d');
@@ -30,6 +30,8 @@ function sheet() {
   cover('para', '#22395c', '#f0e6c8', ['Parahuman', 'Studies'], (w, h) => { g.strokeStyle = '#d8ab45'; g.lineWidth = 5; for (const r of [18, 32, 46]) { g.beginPath(); g.arc(w / 2 + 4, h * .66, r, .4, 5.6); g.stroke(); } });
   cover('anat', '#efe9da', '#8d2a2a', ['Human', 'Anatomy'], (w, h) => { g.strokeStyle = '#8d2a2a'; g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2 + 4, 92); g.lineTo(w / 2 + 4, 194); for (let i = 0; i < 5; i++) { const y = 108 + i * 16, r = 34 - Math.abs(i - 1.5) * 5; g.moveTo(w / 2 + 4 - r, y + 12); g.quadraticCurveTo(w / 2 + 4, y - 14, w / 2 + 4 + r, y + 12); } g.stroke(); });
   cover('bio', '#3c6b58', '#f1efe2', ['Cell', 'Biology'], (w, h) => { g.fillStyle = 'rgba(241,239,226,.85)'; g.beginPath(); g.ellipse(w / 2 + 4, h * .65, 46, 36, .3, 0, 7); g.fill(); g.fillStyle = '#3c6b58'; g.beginPath(); g.arc(w / 2 + 14, h * .63, 14, 0, 7); g.fill(); });
+  // Flowers in the Attic: nothing but the title and the author
+  cell('attic', (w, h) => { g.fillStyle = PLUM; g.fillRect(0, 0, w, h); g.fillStyle = '#fbf3e2'; g.textAlign = 'center'; g.font = '600 50px Georgia,serif'; ['Flowers', 'in the', 'Attic'].forEach((t, i) => g.fillText(t, w / 2, 84 + i * 56)); g.fillRect(w / 2 - 34, 228, 68, 2); g.font = '600 27px Georgia,serif'; g.fillText('V. C. Andrews', w / 2, 288); });
   // eighty numbered cases, with 53 and 70 picked out
   cell('cases', (w, h) => { g.fillStyle = '#74212f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, 14, h); g.fillStyle = '#f3ead2'; g.textAlign = 'center'; const x0 = w / 2 + 6; g.font = '600 37px Georgia,serif'; g.fillText('Parahuman', x0, 58); g.fillText('Case Numbers', x0, 100, w - 34); g.font = 'italic 27px Georgia,serif'; g.fillText('A Review', x0, 141);
     const p = 24, l = x0 - p * 5, t = 174; g.lineWidth = 1.6; g.strokeStyle = 'rgba(243,234,210,.55)'; g.font = '700 15px Arial,sans-serif'; for (let i = 0; i < 80; i++) { const x = l + i % 10 * p, y = t + (i / 10 | 0) * p; if (i === 52 || i === 69) { g.fillStyle = '#e5b23c'; g.fillRect(x + 1, y + 1, p - 2, p - 2); g.fillStyle = '#3d0f17'; g.fillText(i + 1, x + p / 2, y + 17.5); } else g.strokeRect(x + 3, y + 3, p - 6, p - 6); } });
@@ -98,6 +100,12 @@ export function furnishBedrooms({ m, M, raw, box, cyl, B, up }) {
     [[[-.004, .064, 0], [-.02, .078, -.004], [-.034, .086, -.006]]], [[.036, .112, 0, .034, .019, .027], [-.036, .09, -.006, .026, .014, .021], [.014, .092, .018, .019, .011, .015]]));
   // two more stacks by the shelf that no longer fit in it
   at('amyShelf', () => { let y = book(null, 508, 372, 0, .22, .3, .05, .1, m.b2); y = book(null, 510, 374, y, .2, .28, .04, -.2, m.b5); book('anat', 507, 371, y, .2, .27, .04, .35, m.b1); });
+  // and a novel on the floor beside it, leaning on the wall with its cover to the room
+  at('amyShelf', () => { const w = .165, h = .232, t = .032, tilt = -.24, M4 = new T.Matrix4().makeRotationY(-Math.PI / 2 + .07).multiply(new T.Matrix4().makeRotationX(tilt)).setPosition(X(615) - h * Math.sin(-tilt) - .004, .001, Z(350) - .125);
+    up.put(new T.BoxGeometry(w - .008, h - .01, t - .006).translate(.001, h / 2, t / 2).applyMatrix4(M4), m.b5); // the pages
+    const V = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(M4).toArray(), quad = (a, b, c, d, k) => mesh([...a, ...b, ...c, ...d], k ? [...uv('attic', 0, 1), ...uv('attic', 1, 1), ...uv('attic', 1, 0), ...uv('attic', 0, 0)] : [0, 1, 2, 3].flatMap(() => uv('attic', .03, .5)), [0, 1, 2, 0, 2, 3]);
+    const board = (x0, x1, z0, z1, k) => { const y0 = 0, y1 = h; quad(V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1), k); quad(V(x1, y0, z0), V(x0, y0, z0), V(x0, y1, z0), V(x1, y1, z0)); quad(V(x1, y0, z1), V(x1, y0, z0), V(x1, y1, z0), V(x1, y1, z1)); quad(V(x0, y0, z0), V(x0, y0, z1), V(x0, y1, z1), V(x0, y1, z0)); quad(V(x0, y1, z1), V(x1, y1, z1), V(x1, y1, z0), V(x0, y1, z0)); };
+    board(-w / 2, w / 2, t - .003, t, 1); board(-w / 2, w / 2, 0, .003); board(-w / 2, -w / 2 + .004, .003, t - .003); });
 
   /* Victoria: Glory Girl, front and centre */
   at('vicRug', () => lay('rug', 1800.5, 537, .0192, 2.5, 2.5));
