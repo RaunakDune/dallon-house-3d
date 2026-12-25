@@ -189,7 +189,9 @@ built(() => { const o = 75, x0 = X(13 - o), x1 = X(2163 + o), z0 = Z(13 - o), z1
   const a = [x0, y0, z0], b = [x1, y0, z0], c = [x1, y0, z1], d = [x0, y0, z1], e = [cx, y1, z0 + ins], f = [cx, y1, z1 - ins];
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([a, e, b, d, c, f, a, d, f, a, f, e, b, e, f, b, f, c].flat(), 3)); g.computeVertexNormals();
   put(g, m.roof); box(x0, x1, H + .02, y0, z0, z1, m.trim); });
-cur = 'ceiling'; built(() => flat(R(13, 2163, 13, 2581), H - .002, m.ceil, [], true)); // faces down, so lamps in other rooms can't light it through the walls
+cur = 'ceiling'; for (const [a, b, c, d, dir, , out = []] of walls) if (!out.length) { const x = dir === 'x', q = x ? (X(b) - X(a)) : (Z(d) - Z(c)); put(new T.PlaneGeometry(q, .4), m.unseen, new T.Matrix4().makeRotationY(x ? 0 : Math.PI / 2).setPosition((X(a) + X(b)) / 2, H + .1, (Z(c) + Z(d)) / 2)); } // unseen: keeps light from slipping over the walls
+{ const [ax, az] = diag.a, [bx, bz] = diag.b; put(new T.PlaneGeometry(Math.hypot(bx - ax, bz - az) / PX, .4), m.unseen, new T.Matrix4().makeRotationY(Math.atan2(-(bz - az), bx - ax)).setPosition((X(ax) + X(bx)) / 2, H + .1, (Z(az) + Z(bz)) / 2)); }
+built(() => flat(R(13, 2163, 13, 2581), H - .002, m.ceil, [], true)); // faces down, so lamps in other rooms can't light it through the walls
 
 /* ---------- garage, at the end of the driveway ---------- */
 const GAR = [7.5, 11.1, -12.6, -7.1]; // x0, x1, z0, z1 in metres
@@ -406,6 +408,8 @@ const makeDoor = (d, F) => {
   const wood = [new T.BoxGeometry(L, h, .042).translate(L / 2, h / 2 + .01, 0)], knobs = [];
   for (const s of [-1, 1]) { for (const [y0, y1] of [[.2, .95], [1.1, 1.9]]) wood.push(new T.BoxGeometry(L * .66, y1 - y0, .006).translate(L / 2, (y0 + y1) / 2, s * .023)); knobs.push(new T.SphereGeometry(.03, 12, 8).translate(L - .07, 1, s * .055)); }
   g.add(new T.Mesh(mergeGeometries(wood), mt), new T.Mesh(mergeGeometries(knobs), m.steel));
+  // an unseen sheet a little larger than the door, so that light can't slip past its edges when it is shut. The gap underneath stays
+  g.add(new T.Mesh(new T.PlaneGeometry(L + .03, F.head + .01).translate(L / 2, F.head / 2 + .017, 0), m.unseen));
   g.position.set(X(d.h[0]), 0, Z(d.h[1])); g.traverse(o => { o.castShadow = o.receiveShadow = true; });
   const c = angle(d.c); let o = angle(d.o); while (o - c > Math.PI) o -= 2 * Math.PI; while (o - c < -Math.PI) o += 2 * Math.PI;
   const it = { g, c, o, t: 1, want: 1, d, f: F, mt, label: () => (it.want ? 'Close ' : 'Open ') + d.n, act() { it.want = 1 - it.want; F.relit = true; } };
@@ -417,7 +421,7 @@ const doorObjs = doors.map(d => makeDoor(d, HOUSE)), houseDoors = doorObjs.slice
 // fridge
 at('northCounter', () => { const g = new T.Group(), body = new T.Mesh(new RoundedBoxGeometry(.77, 1.74, .06, 3, .015), m.steel); body.position.set(.385, .9, 0); const hd = new T.Mesh(new T.BoxGeometry(.02, .6, .03), m.dark); hd.position.set(.71, 1.1, .05); g.add(body, hd); g.position.set(X(1390), 0, Z(945) + .034); g.traverse(o => o.castShadow = o.receiveShadow = true);
   const it = { g, c: 0, o: -1.7, t: 0, want: 0, label: () => (it.want ? 'Close' : 'Open') + ' fridge', act() { it.want = 1 - it.want; } }; g.userData.it = it; active.push(g); scene.add(g); doorObjs.push(it);
-  const inside = new T.Group(); const bk = new T.Mesh(new T.BoxGeometry(.68, 1.6, .01), m.linen); bk.position.set(X(1463), .92, Z(945) + .004); inside.add(bk); for (let i = 0; i < 4; i++) { const s = new T.Mesh(new T.BoxGeometry(.68, .012, .03), m.steel); s.position.set(X(1463), .4 + i * .34, Z(945) + .018); inside.add(s); } scene.add(inside); });
+  const inside = new T.Group(); const bk = new T.Mesh(new T.BoxGeometry(.68, 1.6, .01), m.linen); bk.position.set(X(1463), .92, Z(945) + .004); inside.add(bk); for (let i = 0; i < 4; i++) { const s = new T.Mesh(new T.BoxGeometry(.68, .012, .03), m.steel); s.position.set(X(1463), .4 + i * .34, Z(945) + .018); inside.add(s); } inside.children.forEach(o => o.receiveShadow = true); scene.add(inside); });
 // lamps and room lights
 const warm = '#ffd9a0';
 function makeLamp(s, F) {
@@ -426,6 +430,7 @@ function makeLamp(s, F) {
   mesh.position.set(s.x, s.y && F !== HOUSE || s.shade || s.pend ? s.y : F.top - .045, s.z); const g = new T.Group(); g.add(mesh);
   if (s.bare) { const w = new T.Mesh(new T.CylinderGeometry(.018, .018, .06, 10), m.dark), c = new T.Mesh(new T.CylinderGeometry(.0025, .0025, .42, 5), m.b5), reach = new T.Mesh(new T.BoxGeometry(.2, .6, .2), M('#fff', { colorWrite: false, depthWrite: false })); w.position.set(s.x, s.y + .065, s.z); c.position.set(s.x + .03, s.y - .2, s.z); reach.position.set(s.x, s.y - .15, s.z); g.add(w, c, reach); }
   if (s.pend || s.bare) { const w = new T.Mesh(new T.CylinderGeometry(.006, .006, F.top - s.y - .1), m.dark); w.position.set(s.x, (F.top + s.y + .1) / 2, s.z); g.add(w); }
+  g.children.forEach(o => o.receiveShadow = true); // or lamps in other rooms light them through the walls
   const l = new T.PointLight(s.tint || warm, 1, s.reach || 9, 1.6); l.position.set(s.x, s.shade ? s.y + .02 : s.pend || s.tube || s.bare ? s.y - .08 : F.top - .2, s.z); l.visible = false; l.castShadow = true; l.shadow.mapSize.set(s.map || 1024, s.map || 1024); l.shadow.bias = -.0001; l.shadow.normalBias = .014; if (s.shade || s.soft) l.shadow.radius = s.soft || 2.5; l.shadow.camera.near = .12; l.shadow.autoUpdate = false; F.root.add(l);
   const it = { on: false, l, bulb, shade: s.shade, stays: s.stays, room: s.room, label: () => 'Turn light ' + (it.on ? 'off' : 'on'), act() { it.set(!it.on); }, set(v) { it.on = v; l.visible = v || F !== HOUSE; l.intensity = v || F === HOUSE ? s.power || (s.shade ? 7 : s.pend ? 9 : 13) : 0; /* basement lamps stay in the scene, so switching one needs no new shaders */ bulb.emissiveIntensity = v ? s.glow || 1.1 : 0; it.flip?.(v); F.soil(); F.relit = dirty = true; } };
   g.userData.it = it; g.userData.ceil = !s.shade; F.active.push(g); F.root.add(g); F.lights.push(it); return it;
@@ -438,7 +443,7 @@ built(() => { const lamp = lights.at(-1), g = new T.Group(), plate = new T.Mesh(
 // curtains on the main bedroom window: drawn in the evening, open by day, or click them
 const curtains = built(() => { const g = new T.Group(), a = Z(1310), b = Z(1662), mid = (a + b) / 2, half = (b - a) / 2 + .16, cloth = M('#8d9aa6', { side: T.DoubleSide, roughness: .95 }), N = 44, y0 = .8, y1 = 2.2;
   const halves = [-1, 1].map(s => { const f = new T.PlaneGeometry(1, y1 - y0, N, 1), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const u = q.getX(i) + .5; q.setXYZ(i, s > 0 ? u : u - 1, q.getY(i), Math.sin(u * N / 4 * Math.PI * 2 + .6) * .028); } f.computeVertexNormals(); const o = new T.Mesh(f, cloth); o.position.set(-s * half, (y0 + y1) / 2, 0); o.castShadow = o.receiveShadow = true; g.add(o); return o; });
-  const rod = new T.Mesh(new T.CylinderGeometry(.012, .012, half * 2 + .16, 8), m.dark); rod.rotation.z = Math.PI / 2; rod.position.y = y1 + .012; rod.castShadow = true; g.add(rod);
+  const rod = new T.Mesh(new T.CylinderGeometry(.012, .012, half * 2 + .16, 8), m.dark); rod.rotation.z = Math.PI / 2; rod.position.y = y1 + .012; rod.castShadow = rod.receiveShadow = true; g.add(rod);
   const reach = new T.Mesh(new T.PlaneGeometry(half * 2, y1 - y0), M('#fff', { colorWrite: false, depthWrite: false })); reach.position.set(0, (y0 + y1) / 2, -.03); g.add(reach); // lets you click anywhere on the window
   g.position.set(X(62) + .075, 0, mid); g.rotation.y = Math.PI / 2;
   const it = { g, t: 0, want: 0, move: e => halves.forEach(o => o.scale.x = half * (1.005 - .74 * e)), label: () => (it.want ? 'Close' : 'Open') + ' curtains', act() { it.want = 1 - it.want; } };
@@ -446,7 +451,7 @@ const curtains = built(() => { const g = new T.Group(), a = Z(1310), b = Z(1662)
 // televisions
 function tv(x, y, z, w, h, ry) {
   const scr = new T.MeshStandardMaterial({ color: '#0c0d0f', roughness: .2, emissive: '#6fa3c4', emissiveIntensity: 0 }), g = new T.Group();
-  const a = new T.Mesh(new T.BoxGeometry(w, h, .05), m.black), b = new T.Mesh(new T.PlaneGeometry(w - .04, h - .04), scr), f = new T.Mesh(new T.BoxGeometry(w * .4, .02, .2), m.black), n = new T.Mesh(new T.BoxGeometry(.06, .1, .04), m.black); b.position.z = .027; f.position.y = -h / 2 - .07; n.position.y = -h / 2 - .03; g.add(a, b, f, n); g.position.set(x, y, z); g.rotation.y = ry; a.castShadow = true;
+  const a = new T.Mesh(new T.BoxGeometry(w, h, .05), m.black), b = new T.Mesh(new T.PlaneGeometry(w - .04, h - .04), scr), f = new T.Mesh(new T.BoxGeometry(w * .4, .02, .2), m.black), n = new T.Mesh(new T.BoxGeometry(.06, .1, .04), m.black); b.position.z = .027; f.position.y = -h / 2 - .07; n.position.y = -h / 2 - .03; g.add(a, b, f, n); g.position.set(x, y, z); g.rotation.y = ry; g.children.forEach(o => o.receiveShadow = true); a.castShadow = true;
   const it = { on: false, label: () => 'Turn TV ' + (it.on ? 'off' : 'on'), act() { it.on = !it.on; scr.emissiveIntensity = it.on ? .9 : 0; dirty = true; } }; g.userData.it = it; active.push(g); scene.add(g);
 }
 at('mcTV', () => tv(X(128), .97, Z(1481), 1.5, .68, Math.PI / 2 - .07)); at('tvUnit', () => tv(X(591), .9, Z(1786), 1.65, .78, 0));

@@ -15,7 +15,7 @@ T.MeshStandardMaterial.prototype.onBeforeCompile = s => {
     // the lamp by the outside basement steps casts no shadows, so it would shine through the wall behind it. It lights only what is outdoors
     .replace('#include <lights_fragment_begin>', `vec3 dusk = vec3(1.); float lampLit = 1.; bool wellSpot = dayY > -1. && vSpot.x > ${gl(STAIR.x0 - .012)} && vSpot.x < ${gl(STAIR.x1 + .012)} && vSpot.z > ${gl((wz(1276) - CY) / PX - .012)} && vSpot.z < ${gl(STAIR.edge + .001)};
     if (dayOn > 1.5 && !wellSpot && vSpot.y > -.03 && vSpot.y < 2.505) {
-      vec3 n = inverseTransformDirection(normal, viewMatrix), q = n * n; vec4 d = texture2D(dayMap, (vSpot.xz + n.xz * .3 - dayBox.xy) / dayBox.zw) * 1.25;
+      vec3 n = inverseTransformDirection(normal, viewMatrix), q = n * n; vec4 d = texture2D(dayMap, (vSpot.xz + n.xz * .055 - dayBox.xy) / dayBox.zw) * 1.25; // less than half a wall ahead, or the back of a lamp would look into the next room
       float all = dot(d, vec4(.25)); lampLit = smoothstep(.6, .97, all);
       float corner = 1. - (q.x + q.z) * (.3 * exp(-vSpot.y * 4.) + .5 * exp((vSpot.y - 2.5) * 3.2)) * (1. - lampLit);
       dusk = mix(vec3(.93, 1., 1.06), vec3(1.), lampLit) * (q.x * (n.x > 0. ? d.r : d.g) + q.z * (n.z > 0. ? d.b : d.a) + q.y * all) * corner;
@@ -79,7 +79,8 @@ export function* duskSteps(day, solid, bends, rooms, doors) {
   doors.forEach((d, i) => strip(m(d.a[0]), n(d.a[1]), m(d.b[0]), n(d.b[1]), .04, i + 2)); // 2 and up: a door, which may be open
   for (const [a, b, c, d] of solid) { yield; for (let j = 0; j < FZ; j++) { const z = z0 + (j + .5) * f; if (z > n(c) && z < n(d)) for (let i = 0; i < FX; i++) { const x = x0 + (i + .5) * f; if (x > m(a) && x < m(b)) wall[j * FX + i] = 1; } } }
   for (const b of bends) strip(...b, .07, 1);
-  for (const [r, p] of rooms.entries()) { yield; if (!p.length) continue; const xs = p.map(q => m(q[0])), zs = p.map(q => n(q[1])); for (let j = 0; j < FZ; j++) { const z = z0 + (j + .5) * f; if (z < Math.min(...zs) || z > Math.max(...zs)) continue; for (let i = 0; i < FX; i++) { const x = x0 + (i + .5) * f; let c = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) if (zs[a] > z !== zs[b] > z && x < (xs[b] - xs[a]) * (z - zs[a]) / (zs[b] - zs[a]) + xs[a]) c = !c; if (c) room[j * FX + i] = r; } } }
+  // where two outlines overlap, the first one counts: the hall's reaches across the slanted corner of Amy's room
+  for (const [r, p] of rooms.entries()) { yield; if (!p.length) continue; const xs = p.map(q => m(q[0])), zs = p.map(q => n(q[1])); for (let j = 0; j < FZ; j++) { const z = z0 + (j + .5) * f; if (z < Math.min(...zs) || z > Math.max(...zs)) continue; for (let i = 0; i < FX; i++) { const x = x0 + (i + .5) * f; let c = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) if (zs[a] > z !== zs[b] > z && x < (xs[b] - xs[a]) * (z - zs[a]) / (zs[b] - zs[a]) + xs[a]) c = !c; if (c && room[j * FX + i] < 0) room[j * FX + i] = r; } } }
   // the cells inside the walls copy the nearest one in a room
   const from = new Int32Array(FX * FZ); for (let k = 0; k < from.length; k++) from[k] = k; const cells = []; for (let k = 0; k < room.length; k++) if (room[k] >= 0) cells.push(k);
   let edge = cells.slice(), rim = []; for (let t = 0; t < 4; t++) { const next = []; for (const k of edge) for (const o of [k - 1, k + 1, k - FX, k + FX]) if (o >= 0 && o < room.length && room[o] < 0) { room[o] = room[k]; from[o] = from[k]; next.push(o); } edge = next; rim = rim.concat(next); yield; }
@@ -89,11 +90,11 @@ export function* duskSteps(day, solid, bends, rooms, doors) {
   const east = new Uint8Array(NX * NZ), south = new Uint8Array(NX * NZ); for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const k = j * NX + i; if (big[k] < 0) continue; if (big[k + 1] >= 0) east[k] = way(mid(i), mid(j), mid(i + 1), mid(j)); if (big[k + NX] >= 0) south[k] = way(mid(i), mid(j), mid(i), mid(j + 1)); }
   // every fine cell is a blend of the big cells it can see
   const start = new Uint32Array(cells.length + 1), who = [], much = [], door = [], dark = new Float32Array(cells.length * 4);
-  const far = (k, s) => { let t = 0; while (t < 26 && wall[k + s * (t + 1)] !== 1) t++; return (t + .5) * f; };
+  const far = (k, s) => { let t = 0; while (t < 26 && !wall[k + s * (t + 1)]) t++; return (t + .5) * f; };
   for (let c = 0; c < cells.length; c++) { if (c % 300 === 0) yield; const k = cells[c], i = k % FX, j = k / FX | 0, a = (i - 2) / Q, b = (j - 2) / Q; let sum = 0; const v = [0, 0, 0, 0];
     for (let r = 1; r < 4 && !sum; r++) for (let y = Math.ceil(b - r); y <= b + r; y++) for (let x = Math.ceil(a - r); x <= a + r; x++) { const o = y * NX + x; if (!(big[o] >= 0)) continue; const h = Math.max(0, r + .4 - Math.hypot(x - a, y - b)) ** 2; if (!h) continue; const g = way(i, j, mid(x), mid(y)); if (!g) continue; who.push(o); much.push(h); door.push(g); sum += h; for (let q = 0; q < 4; q++) v[q] += val[o * 4 + q] * h; }
-    start[c + 1] = who.length; for (let q = start[c]; q < who.length; q++) much[q] /= sum; let open = 1; for (const s of [1, -1, FX, -FX]) open *= 1 - .62 * Math.exp(-far(k, s) / .42);
-    for (let q = 0; q < 4; q++) dark[c * 4 + q] = Math.min(.58, (.37 + .62 * Math.max(0, sum ? v[q] / sum - .2 : 0)) * open * 1.2); }
+    start[c + 1] = who.length; for (let q = start[c]; q < who.length; q++) much[q] /= sum; const near = [1, -1, FX, -FX].map(s => 1 - .62 * Math.exp(-far(k, s) / .42)), open = q => near.reduce((o, v, i) => o * (i === (q ^ 1) ? .7 : v), 1); // darker beside a wall, but not for being on one
+    for (let q = 0; q < 4; q++) dark[c * 4 + q] = Math.min(.58, (.37 + .62 * Math.max(0, sum ? v[q] / sum - .2 : 0)) * open(q) * 1.2); }
   const px = new Uint8Array(FX * FZ * 4).fill(204), map = new T.DataTexture(px, FX, FZ), W = Float32Array.from(much), I = Uint16Array.from(who), D = Uint8Array.from(door); map.magFilter = map.minFilter = T.LinearFilter;
   // level: how lit each room is. open: whether each door is
   const set = (level, open) => {
