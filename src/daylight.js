@@ -1,7 +1,7 @@
 // How much daylight reaches each part of the house. It is worked out once from the windows and outside doors, on a grid seen from
 // above, and stored in a small texture: one channel for each way a wall can face. Every lit material reads it for its fill light.
 import * as T from 'three';
-import { PX, CX, CY, wx, wz, STAIR } from './plan.js';
+import { PX, CX, CY, wx, wz, STAIR, PIT } from './plan.js';
 const CELL = .2, FINE = .1, PAD = .8, u = { dayMap: { value: null }, dayBox: { value: new T.Vector4() }, dayOn: { value: 0 }, dayY: { value: 0 } };
 export const daylight = (on, d) => { u.dayOn.value = on ? 1 : 0; if (d) { u.dayMap.value = d.map; u.dayBox.value.copy(d.box); u.dayY.value = d.y; } };
 
@@ -10,6 +10,9 @@ T.MeshStandardMaterial.prototype.onBeforeCompile = s => {
   Object.assign(s.uniforms, u);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;').replace('#include <project_vertex>', '#include <project_vertex>\nvSpot = (modelMatrix * vec4(transformed, 1.)).xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot; uniform sampler2D dayMap; uniform vec4 dayBox; uniform float dayOn; uniform float dayY;')
+    // the lamp by the outside basement steps casts no shadows, so it would shine through the wall behind it. It lights only what is outdoors
+    .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `$&
+      if (pointLight.decay < 1.55 && vSpot.x < ${gl(PIT.x0 - .012)}) { directLight.color = vec3(0.); directLight.visible = false; }`))
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     if (dayOn > .5 && vSpot.y - dayY < 2.505) {
       vec3 n = inverseTransformDirection(normal, viewMatrix), q = n * n; // sample a little way in front of the surface
